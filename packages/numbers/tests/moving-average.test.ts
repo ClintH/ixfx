@@ -133,18 +133,44 @@ describe('moving-average', () => {
       expect(outputVariance).toBeLessThanOrEqual(inputVariance);
     });
 
-    test('uses custom timestamp for smoothing', () => {
-      // smoothing factor a = r/(r+1), r = 2*PI*cutoff*timeDelta. With a large
-      // time delta, a is ~1 so output tracks the input almost exactly.
+    test('first sample passes through unchanged', () => {
+      expect(noiseFilter(1, 0, 1)(10, 1000)).toBe(10);
+      expect(noiseFilter(1, 0, 1)(10)).toBe(10);
+    });
+
+    test('first sample at timestamp 0 does not produce NaN', () => {
       const nf = noiseFilter(1, 0, 1);
-      expect(nf(10, 1000)).toBeCloseTo(9.99841, 4);
-      expect(nf(20, 2000)).toBeCloseTo(19.99841, 4);
+      expect(nf(10, 0)).toBe(10);
+      expect(Number.isNaN(nf(20, 1))).toBe(false);
+      expect(Number.isNaN(nf(30, 2))).toBe(false);
+    });
+
+    test('first sample of 0 at timestamp 0 does not produce NaN', () => {
+      const nf = noiseFilter(1, 0, 1);
+      expect(nf(0, 0)).toBe(0);
+      expect(nf(5, 1)).toBeGreaterThan(0);
+    });
+
+    test('repeated timestamp returns previous output', () => {
+      const nf = noiseFilter(1, 0, 1);
+      nf(10, 0);
+      const second = nf(20, 100);
+      expect(nf(30, 100)).toBe(second);
+      expect(Number.isNaN(nf(30, 200))).toBe(false);
+    });
+
+    test('large time delta tracks input almost exactly', () => {
+      // a = r/(r+1), r = 2*PI*cutoff*timeDelta; with delta 1000, a ~= 0.99984
+      const nf = noiseFilter(1, 0, 1);
+      nf(10, 0);
+      expect(nf(20, 1000)).toBeCloseTo(19.99841, 4);
     });
 
     test('small time delta smooths strongly', () => {
-      // r = 2*PI*0.001 -> a ~= 0.00624, so output barely moves from 0
+      // r = 2*PI*0.001 -> a ~= 0.00624, so output barely moves from 10
       const nf = noiseFilter(1, 0, 1);
-      expect(nf(10, 0.001)).toBeCloseTo(0.0624, 3);
+      nf(10, 0);
+      expect(nf(20, 0.001)).toBeCloseTo(10.0624, 3);
     });
   });
 });

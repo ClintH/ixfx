@@ -583,7 +583,7 @@ Mutation runs are slow (minutes per package), run on demand, and are not in `ver
 **Real source bugs found by this phase's tests.** *Fixed*: `rx/from/iterator` `signal` option did
 not stop iteration; `rx/ops/split` / `splitLabelled` never emitted any value (the old tests only
 checked `toBeDefined`). *Found, source left unchanged (decisions needed)*:
-- `numbers/moving-average` `noiseFilter` returns `NaN` forever if the first sample has timestamp 0.
+- ~~`numbers/moving-average` `noiseFilter` returns `NaN` forever if the first sample has timestamp 0.~~ **Fixed**: first sample passes through; zero/negative time delta returns the previous output.
 - `arrays/insert-at`: inserting at the last index appends instead of inserting before the last
   element (`arrayObject.insertAt` in rx inherits this).
 - `geometry/triangle/angles` `angles()`/`anglesDegrees()` return point-to-point direction angles,

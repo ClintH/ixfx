@@ -203,10 +203,22 @@ export const noiseFilter = (cutoffMin = 1, speedCoefficient = 0, cutoffDefault =
   let previousValue = 0;
   let derivativeLast = 0;
   let timestampLast = 0;
+  let initialised = false;
 
   const compute = (value: number, timestamp?: number) => {
     timestamp ??= performance.now();
+
+    // First sample: nothing to smooth against, so pass it through
+    if (!initialised) {
+      initialised = true;
+      previousValue = value;
+      timestampLast = timestamp;
+      return value;
+    }
+
+    // No time has passed (or time went backwards): avoid dividing by zero
     const timeDelta = timestamp - timestampLast;
+    if (timeDelta <= 0) return previousValue;
 
     // Filtered derivative
     const s = smoothingFactor(timeDelta, cutoffDefault);
