@@ -62,13 +62,15 @@ export type ArcSvgOpts = {
 
   /**
    * "If the arc should be greater or less than 180 degrees"
-   * ie. tries to maximise arc length
+   * ie. tries to maximise arc length.
+   * Default: worked out from the arc's angular size.
    */
   readonly largeArc?: boolean
 
   /**
    * "If the arc should begin moving at positive angles"
-   * ie. the kind of bend it makes to reach end point
+   * ie. the kind of bend it makes to reach end point.
+   * Default: worked out from the arc's direction.
    */
   readonly sweep?: boolean
 }

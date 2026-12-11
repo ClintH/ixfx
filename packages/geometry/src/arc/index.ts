@@ -5,7 +5,7 @@ import type { Path } from '../path/path-type.js';
 import type { Point } from '../point/point-type.js';
 import type { Rect, RectPositioned } from '../rect/rect-types.js';
 import type { Arc, ArcInterpolate, ArcPositioned, ArcSvgOpts } from './arc-type.js';
-import { degreeToRadian, radianArc, radiansSum } from '../angles.js';
+import { degreeToRadian, radianArc } from '../angles.js';
 import { fromPoints as LinesFromPoints } from '../line/from-points.js';
 import { piPi } from '../pi.js';
 import { bbox as pointsBbox } from '../point/bbox.js';
@@ -154,16 +154,20 @@ export function guard(arc: Arc | ArcPositioned): void {
   if (typeof arc.startRadian === `undefined`)
     throw new TypeError(`Arc is missing 'startRadian' field`);
   if (typeof arc.endRadian === `undefined`)
-    throw new TypeError(`Arc is missing 'startRadian' field`);
+    throw new TypeError(`Arc is missing 'endRadian' field`);
   if (Number.isNaN(arc.endRadian))
     throw new TypeError(`Arc endRadian is NaN`);
   if (Number.isNaN(arc.startRadian))
-    throw new TypeError(`Arc endRadian is NaN`);
+    throw new TypeError(`Arc startRadian is NaN`);
+  if (!Number.isFinite(arc.startRadian))
+    throw new TypeError(`Arc startRadian must be finite`);
+  if (!Number.isFinite(arc.endRadian))
+    throw new TypeError(`Arc endRadian must be finite`);
 
   if (typeof arc.clockwise === `undefined`)
     throw new TypeError(`Arc is missing 'clockwise field`);
-  if (arc.startRadian >= arc.endRadian)
-    throw new TypeError(`startRadian is expected to be les than endRadian`);
+  // Note: no ordering is required of startRadian/endRadian. The arc's direction
+  // (`clockwise`) decides which way it travels, so eg. 315deg -> 45deg is valid.
 }
 
 /**
@@ -255,13 +259,15 @@ export function fromCircle(circle: CirclePositioned, startRadian: number, endRad
  * See {@link fromCircle} if you already have start and end angles.
  * @param circle Circle to base off
  * @param startRadian Starting angle
- * @param sizeRadian Size of arc
- * @param clockwise Whether arc moves in clockwise direction (default: true)
+ * @param sizeRadian Size of arc (angular size, in radians)
+ * @param clockwise Whether arc moves in clockwise direction (default: true).
+ * Clockwise arcs travel towards decreasing angles, counter-clockwise towards increasing, so the
+ * end angle is `startRadian - sizeRadian` or `startRadian + sizeRadian` respectively.
  * @returns ArcPositioned
  */
 export function fromCircleAmount(circle: CirclePositioned, startRadian: number, sizeRadian: number, clockwise = true): ArcPositioned {
-  const endRadian = radiansSum(startRadian, sizeRadian, clockwise);
-  return fromCircle(circle, startRadian, endRadian);
+  const endRadian = clockwise ? startRadian - sizeRadian : startRadian + sizeRadian;
+  return fromCircle(circle, startRadian, endRadian, clockwise);
 }
 
 /**
@@ -305,7 +311,11 @@ export function bbox(arc: ArcPositioned | Arc): RectPositioned | Rect {
 }
 
 /**
- * Creates an SV path snippet for arc
+ * Creates an SVG path snippet for arc, from its start to end point,
+ * in the arc's direction (`clockwise`).
+ * 
+ * `sweep` and `largeArc` are worked out from the arc, but can be overridden via options.
+ * Returns the path commands as an array of strings.
  * @returns
  */
 
@@ -314,13 +324,13 @@ export function toSvg(a: Point | Arc | ArcPositioned, b?: number | Point | ArcSv
     if (isPositioned(a)) {
       if (isPoint(b)) {
         // Passing in a origin override
-        return toSvgFull(b, a.radius, a.startRadian, a.endRadian, c as ArcSvgOpts);
+        return toSvgFull(b, a.radius, a.startRadian, a.endRadian, a.clockwise, c as ArcSvgOpts);
       } else {
         // Using origin in arc
-        return toSvgFull(a, a.radius, a.startRadian, a.endRadian, b as ArcSvgOpts);
+        return toSvgFull(a, a.radius, a.startRadian, a.endRadian, a.clockwise, b as ArcSvgOpts);
       }
     } else {
-      return isPoint(b) ? toSvgFull(b, a.radius, a.startRadian, a.endRadian, c as ArcSvgOpts) : toSvgFull({ x: 0, y: 0 }, a.radius, a.startRadian, a.endRadian);
+      return isPoint(b) ? toSvgFull(b, a.radius, a.startRadian, a.endRadian, a.clockwise, c as ArcSvgOpts) : toSvgFull({ x: 0, y: 0 }, a.radius, a.startRadian, a.endRadian, a.clockwise, b as ArcSvgOpts);
     }
   } else {
     if (c === undefined)
@@ -330,7 +340,8 @@ export function toSvg(a: Point | Arc | ArcPositioned, b?: number | Point | ArcSv
 
     if (isPoint(a)) {
       if (typeof b === `number` && typeof c === `number` && typeof d === `number`) {
-        return toSvgFull(a, b, c, d, e);
+        // No arc given, so no direction: runs counter-clockwise (increasing angle)
+        return toSvgFull(a, b, c, d, false, e);
       } else {
         throw new TypeError(`Expected (point, number, number, number). Missing a number param.`);
       }
@@ -340,29 +351,38 @@ export function toSvg(a: Point | Arc | ArcPositioned, b?: number | Point | ArcSv
   }
 };
 
-function toSvgFull(origin: Point, radius: number, startRadian: number, endRadian: number, opts?: ArcSvgOpts): readonly string[] {
+function toSvgFull(origin: Point, radius: number, startRadian: number, endRadian: number, clockwise: boolean, opts?: ArcSvgOpts): readonly string[] {
   // https://developer.mozilla.org/en-US/docs/Web/SVG/Tutorial/Paths
   // A rx ry x-axis-rotation large-arc-flag sweep-flag x y
-  // a rx ry x-axis-rotation large-arc-flag sweep-flag dx dy
 
   if (opts === undefined || typeof opts !== `object`)
     opts = {};
 
-  const isFullCircle = endRadian - startRadian === 360;
-  const start = toCartesian(radius, endRadian - 0.01, origin);
-  const end = toCartesian(radius, startRadian, origin);
+  // Signed angular size: positive for counter-clockwise (increasing angle), negative for clockwise
+  const span = radianArc(startRadian, endRadian, clockwise ? `cw` : `ccw`);
+  const flag = (b: boolean) => b ? `1` : `0`;
+  const start = toCartesian(radius, startRadian, origin);
 
-  const { largeArc = false, sweep = false } = opts;
+  // SVG sweep=1 means moving towards increasing angle, which is this library's counter-clockwise
+  const { largeArc = Math.abs(span) > Math.PI, sweep = span > 0 } = opts;
 
-  const d = [`
-    M ${start.x} ${start.y}
-    A ${radius} ${radius} 0 ${largeArc ? `1` : `0`} ${sweep ? `1` : `0`} ${end.x} ${end.y},
-  `];
+  // A full circle has identical start and end points, which SVG can't draw as one arc.
+  // Draw it as two half circles instead.
+  if (Math.abs(span) >= piPi - 1e-9) {
+    const half = toCartesian(radius, startRadian + (span > 0 ? Math.PI : -Math.PI), origin);
+    return [
+      `M ${ start.x } ${ start.y }`,
+      `A ${ radius } ${ radius } 0 0 ${ flag(sweep) } ${ half.x } ${ half.y }`,
+      `A ${ radius } ${ radius } 0 0 ${ flag(sweep) } ${ start.x } ${ start.y }`,
+      `z`
+    ];
+  }
 
-  if (isFullCircle)
-    d.push(`z`);
-
-  return d;
+  const end = toCartesian(radius, endRadian, origin);
+  return [
+    `M ${ start.x } ${ start.y }`,
+    `A ${ radius } ${ radius } 0 ${ flag(largeArc) } ${ flag(sweep) } ${ end.x } ${ end.y }`
+  ];
 }
 
 /**

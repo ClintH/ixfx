@@ -606,6 +606,19 @@ checked `toBeDefined`). *Found, source left unchanged (decisions needed)*:
     the sweep). Investigating it exposed two more bugs, also **fixed**: `Arc.interpolate` swept the
     wrong way for counter-clockwise arcs (it ended at `-endRadian`-ish, and ccw/cw gave the same
     half circle for 0→π), and `Arc.length` was `r * (start - end)` (negative, direction-blind).
+  - `Arc.toSvg` ignored `arc.clockwise` (cw and ccw produced identical paths), drew end→start
+    with a 0.01 rad hack, never closed full circles (compared radians to 360) and dropped `opts`
+    for unpositioned arcs. **Fixed**: path runs start→end with `sweep`/`largeArc` derived from the
+    arc (options still override); full circles are two half arcs + `z`. Tests check the drawn arc
+    against `interpolate` with an independent SVG-arc evaluator.
+  - `Arc.guard` demanded `startRadian < endRadian`, which contradicts having a `clockwise`
+    direction: arcs wrapping past 2π (eg. 315°→45°) threw from `interpolate`/`toSvg`/`toLine`/
+    `length`. **Fixed**: no ordering required (angles must be finite). Also fixed its error
+    messages (missing `endRadian` said `startRadian`; NaN `startRadian` said `endRadian`).
+  - `Arcs.fromCircleAmount` ignored its `clockwise` argument and used the opposite direction
+    convention to the rest of the module (a "clockwise" 90° request produced a 270° arc).
+    **Fixed**: end = start ∓ size (clockwise decreases), `clockwise` passed through. Breaking:
+    `fromCircleAmount(c, 0, π/4)` (default clockwise) now ends at -π/4, not π/4.
 
 ### Phase 3 — Keep it meaningful (ongoing)
 
