@@ -28,29 +28,15 @@ describe('surfacePoints', () => {
       const pointsSparse = [...SurfacePoints.circleVogelSpiral(undefined, { maxPoints: 10, density: 0.5 })];
       expect(pointsDense.length).toBe(10);
       expect(pointsSparse.length).toBe(10);
+      // Higher density packs points closer to the origin
+      expect(Math.hypot(pointsDense[1].x, pointsDense[1].y)).toBeLessThan(Math.hypot(pointsSparse[1].x, pointsSparse[1].y));
     });
 
     it('respects spacing option', () => {
       const points = [...SurfacePoints.circleVogelSpiral({ radius: 10 }, { maxPoints: 5, spacing: 1 })];
       expect(points.length).toBe(5);
-      expect(points[4].x).toBeDefined();
-    });
-
-    it('applies rotation offset', () => {
-      const pointsNoRotation = [...SurfacePoints.circleVogelSpiral(undefined, { maxPoints: 1 })];
-      const pointsWithRotation = [...SurfacePoints.circleVogelSpiral(undefined, { maxPoints: 1, rotation: Math.PI / 2 })];
-      expect(pointsNoRotation[0].x).closeTo(1, 1);
-      expect(pointsNoRotation[0].y).closeTo(0, 1);
-      expect(pointsWithRotation[0].x).closeTo(0, 1);
-      expect(pointsWithRotation[0].y).closeTo(1, 1);
-    });
-
-    it('is iterable multiple times', () => {
-      const generator = SurfacePoints.circleVogelSpiral(undefined, { maxPoints: 3 });
-      const points1 = [...generator];
-      const points2 = [...generator];
-      expect(points1.length).toBe(3);
-      expect(points2.length).toBe(0);
+      expect(points[4].x).toBeCloseTo(-1.9694, 3);
+      expect(points[4].y).toBeCloseTo(0.3484, 3);
     });
   });
 
@@ -63,18 +49,13 @@ describe('surfacePoints', () => {
       expect(points[0]).toHaveProperty('z');
     });
 
-    it('generates correct number of samples', () => {
-      const points = [...SurfacePoints.sphereFibonacci(50)];
-      expect(points.length).toBe(50);
-    });
-
     it('generates points for custom sphere', () => {
       const sphere = { x: 10, y: 20, z: 30, radius: 5 };
       const points = [...SurfacePoints.sphereFibonacci(10, 0, sphere)];
       expect(points.length).toBe(10);
-      expect(points[0].x).toBeDefined();
-      expect(points[0].y).toBeLessThan(20);
-      expect(points[0].z).toBeDefined();
+      expect(points[0].x).toBeCloseTo(8.3929, 3);
+      expect(points[0].y).toBeCloseTo(15.5, 5);
+      expect(points[0].z).toBeCloseTo(31.4722, 3);
     });
 
     it('applies rotation', () => {
@@ -82,6 +63,10 @@ describe('surfacePoints', () => {
       const pointsWithRotation = [...SurfacePoints.sphereFibonacci(10, Math.PI)];
       expect(pointsNoRotation.length).toBe(10);
       expect(pointsWithRotation.length).toBe(10);
+      // Rotation by PI around the y axis flips x and z, leaves y
+      expect(pointsWithRotation[0].x).toBeCloseTo(-pointsNoRotation[0].x, 5);
+      expect(pointsWithRotation[0].y).toBeCloseTo(pointsNoRotation[0].y, 5);
+      expect(pointsWithRotation[0].z).toBeCloseTo(-pointsNoRotation[0].z, 5);
     });
 
     it('produces points with varying coordinates', () => {

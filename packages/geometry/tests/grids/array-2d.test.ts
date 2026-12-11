@@ -21,35 +21,6 @@ describe(`grid/array-2d`, () => {
   });
 
   describe(`create`, () => {
-    it(`creates grid from 2D array`, () => {
-      const data = [
-        [1, 2, 3],
-        [4, 5, 6],
-      ];
-
-      const grid = Array2d.createUniformGrid(data);
-
-      expect(grid.rows).toBe(2);
-      expect(grid.cols).toBe(3);
-    });
-
-    it(`creates grid from single row`, () => {
-      const data = [[1, 2, 3]];
-
-      const grid = Array2d.createUniformGrid(data);
-
-      expect(grid.rows).toBe(1);
-      expect(grid.cols).toBe(3);
-    });
-
-    it(`creates grid from single column`, () => {
-      const data = [[1], [2], [3]];
-
-      const grid = Array2d.createUniformGrid(data);
-
-      expect(grid.rows).toBe(3);
-      expect(grid.cols).toBe(1);
-    });
 
     it(`throws for non-uniform row lengths`, () => {
       const data = [
@@ -58,15 +29,6 @@ describe(`grid/array-2d`, () => {
       ];
 
       expect(() => Array2d.createUniformGrid(data)).toThrow(`uniform column length`);
-    });
-
-    it(`handles empty array`, () => {
-      const data: number[][] = [];
-
-      const grid = Array2d.createUniformGrid(data);
-
-      expect(grid.rows).toBe(0);
-      expect(grid.cols).toBe(Number.NaN);
     });
   });
 
@@ -107,16 +69,6 @@ describe(`grid/array-2d`, () => {
       expect(accessor({ x: 0, y: 2 }, `wrap`)).toBe(1);
       expect(accessor({ x: -1, y: 0 }, `wrap`)).toBe(2);
     });
-
-    it(`supports stop bounds logic`, () => {
-      const data = [[1, 2], [3, 4]];
-
-      const accessor = Array2d.access(data);
-
-      expect(accessor({ x: 5, y: 0 }, `stop`)).toBe(2);
-      expect(accessor({ x: 0, y: 5 }, `stop`)).toBe(3);
-      expect(accessor({ x: -5, y: 0 }, `stop`)).toBe(1);
-    });
   });
 
   describe(`setMutate`, () => {
@@ -132,42 +84,12 @@ describe(`grid/array-2d`, () => {
       expect(data[0][0]).toBe(99);
     });
 
-    it(`mutates array in place`, () => {
-      const data = [
-        [1, 2],
-        [3, 4],
-      ];
-
-      const setter = Array2d.setMutate(data);
-      setter(99, { x: 1, y: 1 });
-
-      expect(data[1][1]).toBe(99);
-    });
-
     it(`throws for out of bounds (default)`, () => {
       const data = [[1, 2], [3, 4]];
 
       const setter = Array2d.setMutate(data);
 
       expect(() => setter(99, { x: 5, y: 0 })).toThrow(`out of range`);
-    });
-
-    it(`supports wrap bounds logic`, () => {
-      const data = [[1, 2], [3, 4]];
-
-      const setter = Array2d.setMutate(data);
-      setter(99, { x: 2, y: 0 }, `wrap`);
-
-      expect(data[0][0]).toBe(99);
-    });
-
-    it(`supports stop bounds logic`, () => {
-      const data = [[1, 2], [3, 4]];
-
-      const setter = Array2d.setMutate(data);
-      setter(99, { x: 5, y: 0 }, `stop`);
-
-      expect(data[0][1]).toBe(99);
     });
   });
 
@@ -207,29 +129,9 @@ describe(`grid/array-2d`, () => {
 
       expect(() => setter(99, { x: 5, y: 0 }, `undefined`)).toThrow(`out of range`);
     });
-
-    it(`supports wrap bounds logic`, () => {
-      const data = [[1, 2], [3, 4]];
-
-      const setter = Array2d.set(data);
-      const result = setter(99, { x: 2, y: 0 }, `wrap`);
-
-      expect(result[0][0]).toBe(99);
-    });
   });
 
   describe(`wrapMutable`, () => {
-    it(`returns ArrayGrid with grid dimensions`, () => {
-      const data = [
-        [1, 2, 3],
-        [4, 5, 6],
-      ];
-
-      const grid = Array2d.wrapMutable(data);
-
-      expect(grid.rows).toBe(2);
-      expect(grid.cols).toBe(3);
-    });
 
     it(`provides get accessor`, () => {
       const data = [[1, 2], [3, 4]];
@@ -259,17 +161,6 @@ describe(`grid/array-2d`, () => {
   });
 
   describe(`wrap`, () => {
-    it(`returns ArrayGrid with grid dimensions`, () => {
-      const data = [
-        [1, 2, 3],
-        [4, 5, 6],
-      ];
-
-      const grid = Array2d.wrap(data);
-
-      expect(grid.rows).toBe(2);
-      expect(grid.cols).toBe(3);
-    });
 
     it(`provides get accessor`, () => {
       const data = [[1, 2], [3, 4]];

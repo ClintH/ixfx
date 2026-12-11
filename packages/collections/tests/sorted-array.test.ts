@@ -36,63 +36,6 @@ it(`wrap`, () => {
   expect(w3.toArray()).toEqual([1, 2, 2.5, 3, 5, 6]);
 });
 
-it(`insertionIndex`, () => {
-  const array1 = [1, 2, 3, 4, 5];
-  expect(Sorted.insertionIndex(array1, 0)).toBe(0);
-  expect(Sorted.insertionIndex(array1, -10)).toBe(0);
-
-  expect(Sorted.insertionIndex(array1, 1)).toBe(1);
-  expect(Sorted.insertionIndex(array1, 3.5)).toBe(3);
-  expect(Sorted.insertionIndex(array1, 4)).toBe(4);
-
-  expect(Sorted.insertionIndex(array1, 10)).toBe(5);
-
-  const array2 = [1, 2, 3, 4];
-  expect(Sorted.insertionIndex(array2, 0)).toBe(0);
-  expect(Sorted.insertionIndex(array2, 1)).toBe(1);
-  expect(Sorted.insertionIndex(array2, 1.5)).toBe(1);
-  expect(Sorted.insertionIndex(array2, 2)).toBe(2);
-  expect(Sorted.insertionIndex(array2, 3)).toBe(3);
-  expect(Sorted.insertionIndex(array2, 3.5)).toBe(3);
-  expect(Sorted.insertionIndex(array2, 4)).toBe(4);
-  expect(Sorted.insertionIndex(array2, 4.5)).toBe(4);
-  expect(Sorted.insertionIndex(array2, 5)).toBe(4);
-
-  const array3 = [2, 8, 16, 32];
-  expect(Sorted.insertionIndex(array3, 0)).toBe(0);
-  expect(Sorted.insertionIndex(array3, 1)).toBe(0);
-  expect(Sorted.insertionIndex(array3, 2)).toBe(1);
-  expect(Sorted.insertionIndex(array3, 3)).toBe(1);
-  expect(Sorted.insertionIndex(array3, 8)).toBe(2);
-  expect(Sorted.insertionIndex(array3, 9)).toBe(2);
-  expect(Sorted.insertionIndex(array3, 32)).toBe(4);
-  expect(Sorted.insertionIndex(array3, 320)).toBe(4);
-});
-
-it(`lowerBound`, () => {
-  const array2 = [2, 8, 16, 32];
-  expect(Sorted.lowerBound(array2, 0)).toBe(0);
-  expect(Sorted.lowerBound(array2, 1)).toBe(0);
-  expect(Sorted.lowerBound(array2, 2)).toBe(0);
-  expect(Sorted.lowerBound(array2, 3)).toBe(1);
-  expect(Sorted.lowerBound(array2, 8)).toBe(1);
-  expect(Sorted.lowerBound(array2, 9)).toBe(2);
-  expect(Sorted.lowerBound(array2, 32)).toBe(3);
-  expect(Sorted.lowerBound(array2, 320)).toBe(4);
-});
-
-it(`upperBound`, () => {
-  const array2 = [2, 8, 16, 32];
-  expect(Sorted.upperBound(array2, 0)).toBe(0);
-  expect(Sorted.upperBound(array2, 1)).toBe(0);
-  expect(Sorted.upperBound(array2, 2)).toBe(1);
-  expect(Sorted.upperBound(array2, 3)).toBe(1);
-  expect(Sorted.upperBound(array2, 8)).toBe(2);
-  expect(Sorted.upperBound(array2, 9)).toBe(2);
-  expect(Sorted.upperBound(array2, 32)).toBe(4);
-  expect(Sorted.upperBound(array2, 320)).toBe(4);
-});
-
 it(`matchingRange`, () => {
   const a1 = [2, 8, 16, 32];
   expect(Sorted.matchingRange(a1, 0)).toBeUndefined();

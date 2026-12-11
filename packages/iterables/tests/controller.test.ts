@@ -1,7 +1,14 @@
-import { describe, test, expect, vi } from 'vitest';
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
 import * as Iterables from '../src/index.js';
 
 describe('controller', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   describe('iteratorController', () => {
     test('starts and iterates through values', async () => {
       const values: number[] = [];
@@ -22,7 +29,7 @@ describe('controller', () => {
       controller.start();
       
       // Wait for iteration to complete
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await vi.runAllTimersAsync();
       
       expect(values).toEqual([1, 2, 3]);
       expect(controller.state).toBe('stopped');
@@ -45,16 +52,16 @@ describe('controller', () => {
       });
       
       controller.start();
-      await new Promise(resolve => setTimeout(resolve, 15));
+      await vi.advanceTimersByTimeAsync(15);
       controller.pause();
       
       const valuesAtPause = [...values];
-      expect(valuesAtPause.length).toBeGreaterThanOrEqual(1);
+      expect(valuesAtPause).toEqual([1]);
       expect(controller.state).toBe('paused');
       
       // Wait a bit more, should not get more values
-      await new Promise(resolve => setTimeout(resolve, 30));
-      expect(values.length).toBe(valuesAtPause.length);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(values).toEqual(valuesAtPause);
     });
 
     test('restarts iteration', async () => {
@@ -73,10 +80,11 @@ describe('controller', () => {
       });
       
       controller.start();
-      await new Promise(resolve => setTimeout(resolve, 30));
+      await vi.runAllTimersAsync();
+      expect(values).toEqual([1, 2]);
       
       controller.restart();
-      await new Promise(resolve => setTimeout(resolve, 30));
+      await vi.runAllTimersAsync();
       
       // Should have iterated twice (1,2,1,2)
       expect(values).toEqual([1, 2, 1, 2]);
@@ -99,7 +107,7 @@ describe('controller', () => {
       });
       
       controller.start();
-      await new Promise(resolve => setTimeout(resolve, 15));
+      await vi.advanceTimersByTimeAsync(15);
       controller.cancel();
       
       expect(controller.state).toBe('stopped');
@@ -109,7 +117,7 @@ describe('controller', () => {
       
       // Restart should start from beginning
       controller.start();
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await vi.advanceTimersByTimeAsync(50);
       
       expect(values).toEqual([1, 2, 3]);
     });
@@ -131,7 +139,7 @@ describe('controller', () => {
       });
       
       controller.start();
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await vi.runAllTimersAsync();
       
       expect(values).toEqual([1, 2]);
       expect(controller.state).toBe('stopped');
@@ -166,7 +174,7 @@ describe('controller', () => {
       controller.start(); // Should not start twice
       controller.start(); // Should not start a third time
       
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await vi.runAllTimersAsync();
       
       // Should only iterate through once (2 items)
       expect(callCount).toBe(2);

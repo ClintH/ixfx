@@ -1,4 +1,4 @@
-import { test, expect, assert } from 'vitest';
+import { test, expect, assert, describe } from 'vitest';
 
 import * as Rects from '../src/rect/index.js';
 import { getRectPositionedParameter } from '../src/rect/get-rect-positionedparameter.js';
@@ -272,5 +272,119 @@ test(`cardinal`, () => {
   assert.deepEqual(Rects.cardinal(r, `se`), {
     x: 60,
     y: 220
+  });
+});
+describe(`rect functions`, () => {
+  test(`guard`, () => {
+    expect(() => Rects.guard({ width: 10, height: 20 })).not.toThrow();
+    expect(() => Rects.guard(undefined as any)).toThrow();
+    expect(() => Rects.guard({ width: Number.NaN, height: 10 })).toThrow();
+    expect(() => Rects.guard({ width: 10, height: Number.NaN })).toThrow();
+    expect(() => Rects.guard({ width: -1, height: 10 })).toThrow();
+    expect(() => Rects.guard({ width: 10, height: -1 })).toThrow();
+  });
+
+  test(`guardDim`, () => {
+    expect(() => Rects.guardDim(undefined as any, `test`)).toThrow();
+    expect(() => Rects.guardDim(Number.NaN, `test`)).toThrow();
+    expect(() => Rects.guardDim(-1, `test`)).toThrow();
+  });
+
+  test(`guardPositioned`, () => {
+    expect(() => Rects.guardPositioned({ width: 10, height: 20 })).toThrow();
+    expect(() => Rects.guardPositioned({ x: 0, y: 0, width: 10, height: 20 })).not.toThrow();
+  });
+
+  test(`Empty / Placeholder`, () => {
+    expect(Rects.Empty).toMatchObject({ width: 0, height: 0 });
+    expect(Rects.Placeholder.width).toBeNaN();
+    expect(Rects.Placeholder.height).toBeNaN();
+    expect(Rects.isEmpty({ width: 0, height: 0 })).toBe(true);
+    expect(Rects.isEmpty({ width: 0, height: 10 })).toBe(false);
+    expect(Rects.isEmpty({ width: 10, height: 0 })).toBe(false);
+    expect(Rects.isPlaceholder({ width: Number.NaN, height: Number.NaN })).toBe(true);
+    expect(Rects.isPlaceholder({ width: 10, height: Number.NaN })).toBe(false);
+  });
+
+  test(`isPositioned / isRect / isRectPositioned`, () => {
+    expect(Rects.isPositioned({ x: 0, y: 0, width: 10, height: 10 })).toBe(true);
+    expect(Rects.isPositioned({ width: 10, height: 10 })).toBe(false);
+    expect(Rects.isRect({ width: 10, height: 20 })).toBe(true);
+    expect(Rects.isRect({ x: 0, y: 0, width: 10, height: 20 })).toBe(true);
+    expect(Rects.isRect({ width: 10 })).toBe(false);
+    expect(Rects.isRectPositioned({ x: 0, y: 0, width: 10, height: 20 })).toBe(true);
+    expect(Rects.isRectPositioned({ width: 10, height: 20 })).toBe(false);
+  });
+
+  test(`getRectPositioned`, () => {
+    expect(Rects.getRectPositioned({ width: 10, height: 20 }, { x: 5, y: 10 })).toEqual({ x: 5, y: 10, width: 10, height: 20 });
+    expect(() => Rects.getRectPositioned({ width: 10, height: 20 })).toThrow();
+  });
+
+  test(`center`, () => {
+    expect(Rects.center({ x: 10, y: 20, width: 100, height: 50 })).toEqual({ x: 60, y: 45 });
+    expect(Rects.center({ width: 100, height: 50 }, { x: 5, y: 10 })).toEqual({ x: 55, y: 35 });
+    expect(Rects.center({ width: 100, height: 50 })).toEqual({ x: 50, y: 25 });
+  });
+
+  test(`area / perimeter`, () => {
+    expect(Rects.area({ width: 10, height: 20 })).toBe(200);
+    expect(Rects.area({ x: 0, y: 0, width: 5, height: 5 })).toBe(25);
+    expect(Rects.perimeter({ width: 10, height: 20 })).toBe(60);
+    expect(Rects.perimeter({ x: 0, y: 0, width: 5, height: 5 })).toBe(20);
+  });
+
+  test(`edges`, () => {
+    expect(Rects.edges({ x: 10, y: 10, width: 20, height: 10 }).length).toBe(4);
+  });
+
+  test(`getEdgeX / getEdgeY`, () => {
+    const rect = { x: 10, y: 20, width: 100, height: 50 };
+    expect(Rects.getEdgeX(rect, `top`)).toBe(10);
+    expect(Rects.getEdgeX(rect, `bottom`)).toBe(10);
+    expect(Rects.getEdgeX(rect, `left`)).toBe(20);
+    expect(Rects.getEdgeX(rect, `right`)).toBe(110);
+    expect(Rects.getEdgeY(rect, `top`)).toBe(20);
+    expect(Rects.getEdgeY(rect, `bottom`)).toBe(70);
+    expect(Rects.getEdgeY(rect, `left`)).toBe(20);
+    expect(Rects.getEdgeY(rect, `right`)).toBe(20);
+
+    const unpositioned = { width: 100, height: 50 };
+    expect(Rects.getEdgeX(unpositioned, `top`)).toBe(0);
+    expect(Rects.getEdgeX(unpositioned, `right`)).toBe(100);
+    expect(Rects.getEdgeY(unpositioned, `top`)).toBe(0);
+    expect(Rects.getEdgeY(unpositioned, `bottom`)).toBe(50);
+  });
+
+  test(`isEqualSize / isEqual`, () => {
+    expect(Rects.isEqualSize({ width: 10, height: 20 }, { width: 10, height: 20 })).toBe(true);
+    expect(Rects.isEqualSize({ width: 10, height: 20 }, { width: 20, height: 10 })).toBe(false);
+    expect(Rects.isEqual({ x: 0, y: 0, width: 10, height: 20 }, { x: 0, y: 0, width: 10, height: 20 })).toBe(true);
+    expect(Rects.isEqual({ x: 0, y: 0, width: 10, height: 20 }, { x: 5, y: 5, width: 10, height: 20 })).toBe(false);
+    expect(Rects.isEqual({ width: 10, height: 20 }, { width: 10, height: 20 })).toBe(true);
+    expect(Rects.isEqual({ width: 10, height: 20 }, { x: 0, y: 0, width: 10, height: 20 })).toBe(false);
+  });
+
+  test(`fromNumbers / fromCenter / fromTopLeft / toArray`, () => {
+    expect(Rects.fromNumbers(10, 20, 100, 50)).toEqual({ x: 10, y: 20, width: 100, height: 50 });
+    expect(Rects.fromCenter({ x: 50, y: 50 }, 100, 60)).toEqual({ x: 0, y: 20, width: 100, height: 60 });
+    expect(Rects.fromTopLeft({ x: 10, y: 20 }, 100, 50)).toEqual({ x: 10, y: 20, width: 100, height: 50 });
+    expect(Rects.toArray({ x: 10, y: 20, width: 100, height: 50 })).toEqual([10, 20, 100, 50]);
+  });
+
+  test(`intersectsPoint`, () => {
+    const rect = { x: 0, y: 0, width: 100, height: 100 };
+    expect(Rects.intersectsPoint(rect, { x: 50, y: 50 })).toBe(true);
+    expect(Rects.intersectsPoint(rect, { x: 0, y: 0 })).toBe(true);
+    expect(Rects.intersectsPoint(rect, { x: 100, y: 100 })).toBe(true);
+    expect(Rects.intersectsPoint(rect, { x: 101, y: 50 })).toBe(false);
+  });
+
+  test(`scalar and dimension-only divide/multiply`, () => {
+    const rect = { x: 10, y: 20, width: 100, height: 50 };
+    expect(Rects.divideScalar(rect, 10)).toEqual({ x: 1, y: 2, width: 10, height: 5 });
+    expect(Rects.divideDim(rect, 10)).toEqual({ x: 10, y: 20, width: 10, height: 5 });
+    expect(Rects.multiplyScalar(rect, 2)).toEqual({ x: 20, y: 40, width: 200, height: 100 });
+    expect(Rects.multiplyDim(rect, 2)).toEqual({ x: 10, y: 20, width: 200, height: 100 });
   });
 });

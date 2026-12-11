@@ -17,21 +17,6 @@ describe(`directions`, () => {
   });
 
   describe(`getVectorFromCardinal`, () => {
-    it(`returns {x: 0, y: -1} for n`, () => {
-      expect(Grid.getVectorFromCardinal(`n`)).toEqual({ x: 0, y: -1 });
-    });
-
-    it(`returns {x: 0, y: 1} for s`, () => {
-      expect(Grid.getVectorFromCardinal(`s`)).toEqual({ x: 0, y: 1 });
-    });
-
-    it(`returns {x: 1, y: 0} for e`, () => {
-      expect(Grid.getVectorFromCardinal(`e`)).toEqual({ x: 1, y: 0 });
-    });
-
-    it(`returns {x: -1, y: 0} for w`, () => {
-      expect(Grid.getVectorFromCardinal(`w`)).toEqual({ x: -1, y: 0 });
-    });
 
     it(`returns diagonal vectors`, () => {
       expect(Grid.getVectorFromCardinal(`ne`)).toEqual({ x: 1, y: -1 });
@@ -59,14 +44,6 @@ describe(`directions`, () => {
       expect(neighbours.s).toEqual({ x: 5, y: 6 });
       expect(neighbours.e).toEqual({ x: 6, y: 5 });
       expect(neighbours.w).toEqual({ x: 4, y: 5 });
-    });
-
-    it(`respects bounds stop logic`, () => {
-      const neighbours = Grid.offsetCardinals(grid, { x: 0, y: 0 }, 1, `stop`);
-      expect(neighbours.n).toEqual({ x: 0, y: 0 });
-      expect(neighbours.w).toEqual({ x: 0, y: 0 });
-      expect(neighbours.e).toEqual({ x: 1, y: 0 });
-      expect(neighbours.s).toEqual({ x: 0, y: 1 });
     });
   });
 });

@@ -71,16 +71,3 @@ it(`apply-bounds-jagged`, () => {
   const r5 = logics.map(logic => applyBounds(g, { x: 5, y: 4 }, logic));
   expect(r5).toEqual([{ x: 2, y: 2 }, undefined, { x: 5, y: 4 }, { x: 1, y: 1 }]);
 });
-
-describe(`applyBounds`, () => {
-  const grid = { rows: 5, cols: 5 };
-
-  it(`returns cell within bounds`, () => {
-    expect(applyBounds(grid, { x: 2, y: 2 })).toEqual({ x: 2, y: 2 });
-  });
-
-  it(`clamps cell to grid edges`, () => {
-    expect(applyBounds(grid, { x: 10, y: 10 })).toBeUndefined();
-    expect(applyBounds(grid, { x: -10, y: -10 })).toBeUndefined();
-  });
-});

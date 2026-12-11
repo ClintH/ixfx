@@ -1,279 +1,79 @@
 import { test, expect, describe } from 'vitest';
 import { spring, springValue, springShape } from '../src/spring.js';
-import * as Flow from '@ixfx/flow';
 
-describe('spring', () => {
-  describe('spring', () => {
-    test('generates spring values', () => {
-      const s = spring();
-      const result = s.next();
-      expect(result.done).toBe(false);
-      expect(typeof result.value).toBe('number');
-    });
+/** Timer whose elapsed time (ms) is controlled by the test */
+const fakeTimer = (elapsed: number) => ({ reset: () => { }, elapsed });
 
-    test('accepts custom options', () => {
-      const s = spring({ mass: 5, damping: 10, stiffness: 100 });
-      const result = s.next();
-      expect(typeof result.value).toBe('number');
-    });
+describe('springShape', () => {
 
-    test('accepts custom timer', () => {
-      const timer = Flow.elapsedMillisecondsAbsolute();
-      const s = spring({}, timer);
-      const result = s.next();
-      expect(typeof result.value).toBe('number');
-    });
-
-    test('accepts frequency number', () => {
-      const s = spring({}, 0.1);
-      const result = s.next();
-      expect(typeof result.value).toBe('number');
-    });
-
-    test('default timer is elapsedMillisecondsAbsolute', () => {
-      const s = spring();
-      // Should work without providing timer
-      expect(typeof s.next().value).toBe('number');
-    });
-
-    test('eventually completes after settling', () => {
-      // Use parameters that settle quickly
-      const s = spring({ mass: 1, damping: 50, stiffness: 100, countdown: 3 });
-      let iterations = 0;
-      let result = s.next();
-      
-      // Iterate until done or max iterations
-      while (!result.done && iterations < 10000) {
-        result = s.next();
-        iterations++;
-      }
-      
-      // Spring should complete within reasonable iterations or reach max
-      expect(iterations).toBeLessThanOrEqual(10000);
-    });
-
-    test('produces values approaching 1', () => {
-      const s = spring({ mass: 1, damping: 10, stiffness: 100 });
-      
-      // Generate several values
-      for (let i = 0; i < 50; i++) {
-        const result = s.next();
-        expect(typeof result.value).toBe('number');
-      }
-    });
-
-    test('values can exceed 1 (overshoot)', () => {
-      const s = spring({ mass: 1, damping: 5, stiffness: 100 });
-      let hasExceededOne = false;
-      
-      for (let i = 0; i < 100; i++) {
-        const result = s.next();
-        if (result.value !== undefined && result.value > 1.1) {
-          hasExceededOne = true;
-          break;
-        }
-      }
-      
-      // Spring with low damping should overshoot
-      // Note: Not guaranteed in all cases, so we just check it produces values
-      expect(typeof s.next().value).toBe('number');
-    });
-
-    test('soft spring option affects behavior', () => {
-      const softSpring = spring({ mass: 1, damping: 20, stiffness: 100, soft: true });
-      const hardSpring = spring({ mass: 1, damping: 20, stiffness: 100, soft: false });
-      
-      expect(typeof softSpring.next().value).toBe('number');
-      expect(typeof hardSpring.next().value).toBe('number');
-    });
-
-    test('custom countdown affects completion', () => {
-      // Use higher damping to settle faster
-      const s = spring({ countdown: 2, mass: 1, damping: 50, stiffness: 100 });
-      let iterations = 0;
-      let result = s.next();
-      
-      while (!result.done && iterations < 10000) {
-        result = s.next();
-        iterations++;
-      }
-      
-      // Should complete or reach max iterations
-      expect(iterations).toBeLessThanOrEqual(10000);
-    });
+  test('soft spring (critically damped) does not overshoot', () => {
+    const soft = springShape({ damping: 10, soft: true });
+    const hard = springShape({ damping: 10, soft: false });
+    expect(soft(0.3)).toBeCloseTo(0.80235, 4);
+    expect(hard(0.3)).toBeCloseTo(1.12569, 4);
+    // soft never exceeds 1
+    for (const t of [0.1, 0.5, 1, 2, 5]) expect(soft(t)).toBeLessThanOrEqual(1);
   });
 
-  describe('springValue', () => {
-    test('returns a function', () => {
-      const s = springValue();
-      expect(typeof s).toBe('function');
-    });
-
-    test('function returns numeric values', () => {
-      const s = springValue();
-      const value = s();
-      expect(typeof value).toBe('number');
-    });
-
-    test('accepts custom options', () => {
-      const s = springValue({ mass: 3, damping: 15, stiffness: 200 });
-      expect(typeof s()).toBe('number');
-    });
-
-    test('accepts custom timer', () => {
-      const timer = Flow.elapsedMillisecondsAbsolute();
-      const s = springValue({}, timer);
-      expect(typeof s()).toBe('number');
-    });
-
-    test('returns 1 when spring is done', () => {
-      // Use a spring that settles quickly
-      const s = springValue({ 
-        mass: 1, 
-        damping: 50, 
-        stiffness: 100, 
-        countdown: 1 
-      });
-      
-      // Generate values until spring settles
-      let value = s();
-      let iterations = 0;
-      
-      while (iterations < 5000) {
-        value = s();
-        iterations++;
-        // SpringValue returns 1 when done
-        if (value === 1) break;
-      }
-      
-      // Either reached 1 or iterated max times
-      expect(typeof value).toBe('number');
-    });
-
-    test('produces consistent interface', () => {
-      const s = springValue();
-      const values: number[] = [];
-      
-      for (let i = 0; i < 10; i++) {
-        values.push(s());
-      }
-      
-      // All values should be numbers
-      values.forEach(v => expect(typeof v).toBe('number'));
-    });
+  test('damping ratio >= 1 uses critically-damped curve regardless of soft flag', () => {
+    const soft = springShape({ damping: 20, soft: true });
+    const hard = springShape({ damping: 20, soft: false });
+    expect(hard(0.1)).toBeCloseTo(0.26792, 4);
+    expect(hard(0.3)).toBeCloseTo(0.80235, 4);
+    expect(soft(0.1)).toBeCloseTo(hard(0.1), 10);
   });
 
-  describe('springShape', () => {
-    test('returns a function', () => {
-      const shape = springShape();
-      expect(typeof shape).toBe('function');
-    });
+  test('mass changes response', () => {
+    expect(springShape({ mass: 0.5 })(0.2)).toBeCloseTo(0.93449, 4);
+    expect(springShape({ mass: 5 })(0.2)).toBeCloseTo(0.34377, 4);
+  });
+});
 
-    test('function takes time parameter', () => {
-      const shape = springShape();
-      const value = shape(0);
-      expect(typeof value).toBe('number');
-    });
+describe('spring generator', () => {
+  test('yields shape values for elapsed time (ms -> seconds)', () => {
+    const s = spring({}, fakeTimer(100));
+    const r = s.next();
+    expect(r.done).toBe(false);
+    expect(r.value).toBeCloseTo(0.34563, 4);
+  });
 
-    test('at t=0, value starts near 0', () => {
-      const shape = springShape();
-      const value = shape(0);
-      expect(value).toBeGreaterThanOrEqual(0);
-      expect(value).toBeLessThan(0.5);
-    });
+  test('uses custom options', () => {
+    const s = spring({ mass: 5 }, fakeTimer(200));
+    expect(s.next().value).toBeCloseTo(0.34377, 4);
+  });
 
-    test('as t increases, value approaches 1', () => {
-      const shape = springShape({ mass: 1, damping: 10, stiffness: 100 });
-      
-      const t1 = shape(0.1);
-      const t5 = shape(0.5);
-      const t10 = shape(1.0);
-      
-      // Generally should be increasing towards 1 (spring physics may overshoot)
-      expect(t1).toBeGreaterThanOrEqual(0);
-      expect(t5).toBeGreaterThanOrEqual(0);
-      expect(t10).toBeGreaterThanOrEqual(0);
-      // All should be approaching 1
-      expect(t1).toBeLessThanOrEqual(1.5);
-      expect(t5).toBeLessThanOrEqual(1.5);
-      expect(t10).toBeLessThanOrEqual(1.5);
-    });
+  test('numeric frequency creates a timer that starts at 0', () => {
+    const s = spring({}, 1000);
+    // frequency timer elapsed starts at ~0, so value starts near 0
+    expect(s.next().value).toBeCloseTo(0, 1);
+  });
 
-    test('soft spring produces different curve', () => {
-      const softShape = springShape({ mass: 1, damping: 20, stiffness: 100, soft: true });
-      const hardShape = springShape({ mass: 1, damping: 20, stiffness: 100, soft: false });
-      
-      const t = 0.3;
-      const softValue = softShape(t);
-      const hardValue = hardShape(t);
-      
-      // Should produce different values
-      expect(typeof softValue).toBe('number');
-      expect(typeof hardValue).toBe('number');
-    });
+  test('settled spring yields 1 `countdown` times then completes', () => {
+    const s = spring({ countdown: 3 }, fakeTimer(1_000_000));
+    expect([...s]).toEqual([1, 1, 1]);
+  });
 
-    test('mass affects spring behavior', () => {
-      const lightSpring = springShape({ mass: 0.5, damping: 10, stiffness: 100 });
-      const heavySpring = springShape({ mass: 5, damping: 10, stiffness: 100 });
-      
-      const t = 0.2;
-      const lightValue = lightSpring(t);
-      const heavyValue = heavySpring(t);
-      
-      // Different masses should produce different values at same time
-      expect(typeof lightValue).toBe('number');
-      expect(typeof heavyValue).toBe('number');
-    });
+  test('default countdown is 10', () => {
+    const s = spring({}, fakeTimer(1_000_000));
+    expect([...s].length).toBe(10);
+  });
 
-    test('stiffness affects spring behavior', () => {
-      const softSpring = springShape({ mass: 1, damping: 10, stiffness: 50 });
-      const stiffSpring = springShape({ mass: 1, damping: 10, stiffness: 200 });
-      
-      const t = 0.2;
-      const softValue = softSpring(t);
-      const stiffValue = stiffSpring(t);
-      
-      // Different stiffness should produce different values
-      expect(typeof softValue).toBe('number');
-      expect(typeof stiffValue).toBe('number');
-    });
+  test('unsettled spring keeps going', () => {
+    const s = spring({ countdown: 1 }, fakeTimer(100));
+    for (let i = 0; i < 20; i++) expect(s.next().done).toBe(false);
+  });
+});
 
-    test('damping affects spring behavior', () => {
-      const lowDamping = springShape({ mass: 1, damping: 5, stiffness: 100 });
-      const highDamping = springShape({ mass: 1, damping: 20, stiffness: 100 });
-      
-      const t = 0.3;
-      const lowValue = lowDamping(t);
-      const highValue = highDamping(t);
-      
-      // Different damping should produce different values
-      expect(typeof lowValue).toBe('number');
-      expect(typeof highValue).toBe('number');
-    });
+describe('springValue', () => {
+  test('returns spring values', () => {
+    const s = springValue({}, fakeTimer(100));
+    expect(s()).toBeCloseTo(0.34563, 4);
+  });
 
-    test('velocity affects initial movement', () => {
-      const lowVel = springShape({ mass: 1, damping: 10, stiffness: 100, velocity: 0.1 });
-      const highVel = springShape({ mass: 1, damping: 10, stiffness: 100, velocity: 1.0 });
-      
-      const t = 0.05;
-      const lowValue = lowVel(t);
-      const highValue = highVel(t);
-      
-      // Different initial velocities should produce different values
-      expect(typeof lowValue).toBe('number');
-      expect(typeof highValue).toBe('number');
-    });
-
-    test('produces valid output across time range', () => {
-      const shape = springShape();
-      
-      // Test various time points
-      const times = [0, 0.1, 0.5, 1.0, 2.0, 5.0];
-      times.forEach(t => {
-        const value = shape(t);
-        expect(typeof value).toBe('number');
-        expect(Number.isFinite(value)).toBe(true);
-      });
-    });
+  test('returns 1 once spring is done', () => {
+    const s = springValue({ countdown: 1 }, fakeTimer(1_000_000));
+    expect(s()).toBe(1); // last yielded value
+    expect(s()).toBe(1); // done -> 1
+    expect(s()).toBe(1);
   });
 });

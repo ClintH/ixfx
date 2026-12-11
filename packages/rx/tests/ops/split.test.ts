@@ -9,9 +9,6 @@ describe('rx/ops/split', () => {
       const streams = split(source, { quantity: 3 });
 
       expect(streams).toHaveLength(3);
-      expect(streams[0]).toBeDefined();
-      expect(streams[1]).toBeDefined();
-      expect(streams[2]).toBeDefined();
     });
 
     test('defaults to 2 streams', () => {
@@ -21,15 +18,19 @@ describe('rx/ops/split', () => {
       expect(streams).toHaveLength(2);
     });
 
-    test('streams are reactive', () => {
+    test('each stream receives every source value', () => {
       const source = manual<number>();
       const streams = split(source, { quantity: 2 });
+      const a: number[] = [];
+      const b: number[] = [];
+      streams[0].onValue(v => a.push(v));
+      streams[1].onValue(v => b.push(v));
 
-      // Should have reactive methods
-      expect(typeof streams[0].on).toBe('function');
-      expect(typeof streams[0].onValue).toBe('function');
-      expect(typeof streams[0].dispose).toBe('function');
-      expect(typeof streams[0].isDisposed).toBe('function');
+      source.set(1);
+      source.set(2);
+
+      expect(a).toEqual([1, 2]);
+      expect(b).toEqual([1, 2]);
     });
 
     test('streams dispose when source is done', async () => {
@@ -53,19 +54,13 @@ describe('rx/ops/split', () => {
   describe('splitLabelled', () => {
     test('creates labelled streams', () => {
       const source = manual<number>();
-      const { a, b, c } = splitLabelled(source, ['a', 'b', 'c']);
+      const streams = splitLabelled(source, ['a', 'b', 'c']);
 
-      expect(a).toBeDefined();
-      expect(b).toBeDefined();
-      expect(c).toBeDefined();
-    });
-
-    test('works with string labels', () => {
-      const source = manual<string>();
-      const streams = splitLabelled(source, ['first', 'second']);
-
-      expect(streams.first).toBeDefined();
-      expect(streams.second).toBeDefined();
+      expect(Object.keys(streams)).toEqual(['a', 'b', 'c']);
+      const got: number[] = [];
+      streams.c.onValue(v => got.push(v));
+      source.set(7);
+      expect(got).toEqual([7]);
     });
 
     test('works with symbol labels', () => {
@@ -75,19 +70,13 @@ describe('rx/ops/split', () => {
       
       const streams = splitLabelled(source, [sym1, sym2]);
 
-      expect(streams[sym1]).toBeDefined();
-      expect(streams[sym2]).toBeDefined();
-    });
-
-    test('labelled streams are reactive', () => {
-      const source = manual<number>();
-      const { x, y } = splitLabelled(source, ['x', 'y']);
-
-      // Should have reactive methods
-      expect(typeof x.on).toBe('function');
-      expect(typeof x.onValue).toBe('function');
-      expect(typeof y.on).toBe('function');
-      expect(typeof y.onValue).toBe('function');
+      const got1: number[] = [];
+      const got2: number[] = [];
+      streams[sym1].onValue(v => got1.push(v));
+      streams[sym2].onValue(v => got2.push(v));
+      source.set(3);
+      expect(got1).toEqual([3]);
+      expect(got2).toEqual([3]);
     });
 
     test('labelled streams dispose when source is done', async () => {

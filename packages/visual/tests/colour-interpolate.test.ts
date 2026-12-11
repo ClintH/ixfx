@@ -40,12 +40,6 @@ describe(`interpolate`, () => {
       });
     });
 
-    test(`uses oklch colour space by default`, () => {
-      const interpolator = Colour.interpolatorDual(`red`, `blue`, { space: `oklch` });
-      const result = interpolator(0.5);
-      expect(result).toBeTruthy();
-    });
-
     test(`interpolates at 0 returns colour equivalent to start`, () => {
       const interpolator = Colour.interpolatorDual(`red`, `blue`, {destination:`srgb-8bit`});
       const result = interpolator(0);

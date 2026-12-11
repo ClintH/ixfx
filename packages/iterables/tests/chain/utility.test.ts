@@ -94,7 +94,7 @@ describe('utility', () => {
       expect(gen).toBe(original);
     });
 
-    test('resolves GenFactoryNoInput', () => {
+    test('resolves GenFactoryNoInput', async () => {
       async function* inner() {
         yield 100;
         yield 200;
@@ -105,7 +105,11 @@ describe('utility', () => {
       (generator as any)._type = 'GenFactoryNoInput';
       (generator as any)._name = 'test';
       const gen = resolveToGen(generator as GenFactoryNoInput<number>);
-      expect(gen).toBeDefined();
+      const results: number[] = [];
+      for await (const v of gen as AsyncIterable<number>) {
+        results.push(v);
+      }
+      expect(results).toEqual([100, 200]);
     });
   });
 
@@ -117,7 +121,6 @@ describe('utility', () => {
 
     test('resolves array to async generator', async () => {
       const gen = resolveToAsyncGen([1, 2, 3]);
-      expect(gen).toBeDefined();
       const results: number[] = [];
       for await (const v of gen!) {
         results.push(v);
@@ -127,7 +130,6 @@ describe('utility', () => {
 
     test('resolves empty array', async () => {
       const gen = resolveToAsyncGen([]);
-      expect(gen).toBeDefined();
       const results: unknown[] = [];
       for await (const v of gen!) {
         results.push(v);
@@ -137,7 +139,6 @@ describe('utility', () => {
 
     test('resolves number to async generator', async () => {
       const gen = resolveToAsyncGen(42 as unknown as GenOrData<number>);
-      expect(gen).toBeDefined();
       const results: number[] = [];
       for await (const v of gen!) {
         results.push(v);
@@ -147,7 +148,6 @@ describe('utility', () => {
 
     test('resolves string to async generator', async () => {
       const gen = resolveToAsyncGen('test' as unknown as GenOrData<string>);
-      expect(gen).toBeDefined();
       const results: string[] = [];
       for await (const v of gen!) {
         results.push(v);
@@ -157,7 +157,6 @@ describe('utility', () => {
 
     test('resolves boolean to async generator', async () => {
       const gen = resolveToAsyncGen(false as unknown as GenOrData<boolean>);
-      expect(gen).toBeDefined();
       const results: boolean[] = [];
       for await (const v of gen!) {
         results.push(v);
@@ -173,7 +172,6 @@ describe('utility', () => {
         yield 2;
       }
       const gen = resolveToAsyncGen(myAsyncGen as unknown as GenOrData<number>);
-      expect(gen).toBeDefined();
       const results: number[] = [];
       for await (const v of gen!) {
         results.push(v);
@@ -197,7 +195,6 @@ describe('utility', () => {
         yield 2;
       }
       const gen = resolveToAsyncGen(myGen() as GenOrData<number>);
-      expect(gen).toBeDefined();
       const results: number[] = [];
       for await (const v of gen!) {
         results.push(v);
@@ -218,7 +215,6 @@ describe('utility', () => {
       (generator as any)._type = 'GenFactoryNoInput';
       (generator as any)._name = 'test';
       const gen = resolveToAsyncGen(generator as GenFactoryNoInput<number>);
-      expect(gen).toBeDefined();
       const results: number[] = [];
       for await (const v of gen!) {
         results.push(v);

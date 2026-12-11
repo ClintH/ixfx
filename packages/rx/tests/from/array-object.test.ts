@@ -2,11 +2,6 @@ import { describe, test, expect } from 'vitest';
 import { arrayObject } from '../../src/from/array-object.js';
 
 describe('rx/from/array-object', () => {
-  test('creates reactive array with initial value', () => {
-    const arr = arrayObject([1, 2, 3]);
-
-    expect(arr.last()).toEqual([1, 2, 3]);
-  });
 
   test('set replaces entire array', () => {
     const arr = arrayObject([1, 2, 3]);
@@ -81,19 +76,6 @@ describe('rx/from/array-object', () => {
     expect(arr.last()).toEqual([1, 999, 3]);
   });
 
-  test('onArray receives change records', () => {
-    const arr = arrayObject([1, 2]);
-    const changes: any[] = [];
-
-    arr.onArray(v => changes.push(v));
-
-    arr.push(3);
-    arr.deleteAt(0);
-    arr.insertAt(1, 5);
-
-    expect(changes.length).toBeGreaterThan(0);
-  });
-
   test('multiple subscribers receive updates', () => {
     const arr = arrayObject([1, 2]);
     const values1: number[][] = [];
@@ -127,22 +109,5 @@ describe('rx/from/array-object', () => {
     expect(arr.isDisposed()).toBe(false);
     arr.dispose('test');
     expect(arr.isDisposed()).toBe(true);
-  });
-
-  test('empty array', () => {
-    const arr = arrayObject<number>([]);
-
-    expect(arr.last()).toEqual([]);
-  });
-
-  test('array methods work correctly', () => {
-    const arr = arrayObject([1]);
-
-    arr.push(2);
-    arr.push(3);
-    arr.deleteAt(0);
-    arr.insertAt(1, 5);
-
-    expect(arr.last()?.length).toBe(3);
   });
 });

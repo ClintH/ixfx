@@ -89,7 +89,6 @@ describe(`generate`, () => {
 
     test(`uses default Math.random`, () => {
       const result = randomHue();
-      expect(typeof result).toBe(`number`);
       expect(result).toBeGreaterThanOrEqual(0);
       expect(result).toBeLessThan(360);
     });

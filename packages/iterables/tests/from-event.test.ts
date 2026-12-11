@@ -3,7 +3,7 @@ import { fromEvent } from '../src/from-event.js';
 
 describe('from-event', () => {
   describe('fromEvent', () => {
-    test('creates async iterator from event source', async () => {
+    test('registers listener for event type on creation', async () => {
       const events: any[] = [];
       const mockEventSource = {
         addEventListener: (type: string, handler: any) => {
@@ -17,12 +17,10 @@ describe('from-event', () => {
       // Should have registered listener
       expect(events).toHaveLength(1);
       expect(events[0].type).toBe('test');
-      expect(typeof events[0].handler).toBe('function');
-      
-      // Iterator should be created
-      expect(iterator.next).toBeDefined();
-      expect(iterator.return).toBeDefined();
-      expect(iterator.throw).toBeDefined();
+
+      // Listener feeds the iterator
+      events[0].handler('x');
+      expect((await iterator.next()).value).toBe('x');
     });
 
     test('yields event values', async () => {

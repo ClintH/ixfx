@@ -1,0 +1,33 @@
+{
+  "_note": "StrykerJS baselines (pnpm mutation <pkg>). Recorded 2026-12-11 after Phase 4 pruning. Score must not drop; see TESTING-PLAN.md 4e/4f.",
+  "packages": {
+    "collections": {
+      "score": 70.21,
+      "tests": 373,
+      "killed": 3323,
+      "survived": 692,
+      "noCoverage": 718
+    },
+    "modulation": {
+      "score": 53.72,
+      "tests": 114,
+      "killed": 1033,
+      "survived": 304,
+      "noCoverage": 586
+    },
+    "geometry": {
+      "score": 59.91,
+      "tests": 528,
+      "killed": 4118,
+      "survived": 1293,
+      "noCoverage": 1463
+    },
+    "rx": {
+      "score": 63.27,
+      "tests": 248,
+      "killed": 1209,
+      "survived": 410,
+      "noCoverage": 292
+    }
+  }
+}

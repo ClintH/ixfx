@@ -5,6 +5,7 @@ describe('flow/task-queue-mutable', () => {
   let queue: TaskQueueMutable;
 
   beforeEach(() => {
+    vi.useFakeTimers();
     // Clear the shared instance before each test
     TaskQueueMutable.shared.clear();
     queue = TaskQueueMutable.shared;
@@ -12,6 +13,7 @@ describe('flow/task-queue-mutable', () => {
 
   afterEach(() => {
     queue.clear();
+    vi.useRealTimers();
   });
 
   describe('shared instance', () => {
@@ -137,7 +139,7 @@ describe('flow/task-queue-mutable', () => {
       expect(queue.length).toBe(1);
       
       // Wait for processing
-      await new Promise(resolve => setTimeout(resolve, 400));
+      await vi.advanceTimersByTimeAsync(400);
       expect(queue.length).toBe(0);
       
       expect(emptyHandler).toHaveBeenCalledTimes(1);
@@ -155,7 +157,7 @@ describe('flow/task-queue-mutable', () => {
       expect(startedHandler).toHaveBeenCalledTimes(1);
       
       // Wait a bit for processing to start
-      await new Promise(resolve => setTimeout(resolve, 50));
+      await vi.advanceTimersByTimeAsync(50);
       
       // Add second task - should not fire started again
       queue.enqueue(vi.fn().mockResolvedValue(undefined));
@@ -188,7 +190,7 @@ describe('flow/task-queue-mutable', () => {
       queue.enqueue(successTask);
       
       // Wait for processing
-      await new Promise(resolve => setTimeout(resolve, 300));
+      await vi.advanceTimersByTimeAsync(300);
       
       expect(errorHandler).toHaveBeenCalledTimes(1);
       expect(failingTask).toHaveBeenCalledTimes(1);
@@ -207,7 +209,7 @@ describe('flow/task-queue-mutable', () => {
       queue.enqueue(successTask);
       
       // Wait for processing
-      await new Promise(resolve => setTimeout(resolve, 300));
+      await vi.advanceTimersByTimeAsync(300);
       
       // Both tasks should have been executed
       expect(failingTask).toHaveBeenCalledTimes(1);
@@ -221,7 +223,7 @@ describe('flow/task-queue-mutable', () => {
       
       const task1 = async () => {
         executionOrder.push('task1-start');
-        await new Promise(resolve => setTimeout(resolve, 50));
+        await vi.advanceTimersByTimeAsync(50);
         executionOrder.push('task1-end');
       };
       
@@ -234,7 +236,7 @@ describe('flow/task-queue-mutable', () => {
       queue.enqueue(task2);
       
       // Wait for all processing
-      await new Promise(resolve => setTimeout(resolve, 300));
+      await vi.advanceTimersByTimeAsync(300);
       
       expect(executionOrder).toEqual([
         'task1-start',
@@ -252,7 +254,7 @@ describe('flow/task-queue-mutable', () => {
       queue.enqueue(async () => { results.push(3); });
       
       // Wait for all processing
-      await new Promise(resolve => setTimeout(resolve, 400));
+      await vi.advanceTimersByTimeAsync(400);
       
       expect(results).toEqual([1, 2, 3]);
     });

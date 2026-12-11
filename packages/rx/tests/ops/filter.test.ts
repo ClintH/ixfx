@@ -1,25 +1,27 @@
-import { describe, test, expect } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { filter, drop } from '../../src/ops/filter.js';
 import { manual } from '../../src/index.js';
 import { toArray } from '../../src/to-array.js';
+import type { Reactive } from '../../src/types.js';
+
+/**
+ * Reads all values from a reactive, driving fake timers until it completes
+ */
+async function collect<V>(rx: Reactive<V>) {
+  const pending = toArray(rx);
+  await vi.runAllTimersAsync();
+  return pending;
+}
 
 describe('rx/ops/filter', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   describe('filter', () => {
-    test('passes values matching predicate', async () => {
-      const source = manual<number>();
-      const values: number[] = [];
-
-      const filtered = filter(source, (v) => v > 5, {});
-      filtered.onValue(v => values.push(v));
-
-      source.set(3);
-      source.set(7);
-      source.set(2);
-      source.set(8);
-      source.set(1);
-
-      expect(values).toEqual([7, 8]);
-    });
 
     test('throws if predicate is not a function', () => {
       const source = manual<number>();
@@ -33,63 +35,8 @@ describe('rx/ops/filter', () => {
       const source = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
       const filtered = filter(source, (v) => v % 2 === 0, {});
       
-      const values = await toArray(filtered);
+      const values = await collect(filtered);
       expect(values).toEqual([2, 4, 6, 8, 10]);
-    });
-
-    test('handles string filtering', async () => {
-      const source = ['apple', 'banana', 'cherry', 'date'];
-      const filtered = filter(source, (v) => v.length > 5, {});
-      
-      const values = await toArray(filtered);
-      expect(values).toEqual(['banana', 'cherry']);
-    });
-
-    test('handles empty source', async () => {
-      const source: number[] = [];
-      const filtered = filter(source, () => true, {});
-      
-      const values = await toArray(filtered);
-      expect(values).toEqual([]);
-    });
-
-    test('handles no matches', async () => {
-      const source = [1, 2, 3];
-      const filtered = filter(source, (v) => v > 10, {});
-      
-      const values = await toArray(filtered);
-      expect(values).toEqual([]);
-    });
-
-    test('predicate receives value', () => {
-      const source = manual<number>();
-      const calls: number[] = [];
-
-      const filtered = filter(source, (v) => {
-        calls.push(v);
-        return true;
-      }, {});
-
-      filtered.onValue(() => {});
-
-      source.set(10);
-      source.set(20);
-
-      expect(calls).toEqual([10, 20]);
-    });
-
-    test('handles object filtering', () => {
-      const source = manual<{ type: string; value: number }>();
-      const values: number[] = [];
-
-      const filtered = filter(source, (v) => v.type === 'A', {});
-      filtered.onValue(v => values.push(v.value));
-
-      source.set({ type: 'A', value: 1 });
-      source.set({ type: 'B', value: 2 });
-      source.set({ type: 'A', value: 3 });
-
-      expect(values).toEqual([1, 3]);
     });
   });
 
@@ -121,16 +68,8 @@ describe('rx/ops/filter', () => {
       const source = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
       const dropped = drop(source, (v) => v % 2 === 0, {});
       
-      const values = await toArray(dropped);
+      const values = await collect(dropped);
       expect(values).toEqual([1, 3, 5, 7, 9]);
-    });
-
-    test('handles empty source', async () => {
-      const source: number[] = [];
-      const dropped = drop(source, () => true, {});
-      
-      const values = await toArray(dropped);
-      expect(values).toEqual([]);
     });
 
     test('filter and drop are opposites', () => {

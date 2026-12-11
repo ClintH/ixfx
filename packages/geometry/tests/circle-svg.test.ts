@@ -22,12 +22,6 @@ describe('circle.svg', () => {
 
 describe('circle.toPath', () => {
   describe('toPath', () => {
-    it('converts positioned circle to circular path', () => {
-      const circle: CirclePositioned = { radius: 5, x: 10, y: 20 };
-      const path = Circle.toPath(circle);
-      expect(path.kind).toBe('circular');
-      expect(path.radius).toBe(5);
-    });
 
     it('has interpolate method', () => {
       const circle: CirclePositioned = { radius: 5, x: 10, y: 10 };
@@ -88,8 +82,8 @@ describe('circle.circularPath type', () => {
     const circle: CirclePositioned = { radius: 5, x: 10, y: 20 };
     const path = Circle.toPath(circle);
     expect(path.kind).toBe('circular');
-    expect(path.length).toBeDefined();
-    expect(path.interpolate).toBeDefined();
-    expect(path.bbox).toBeDefined();
+    expect(path.length()).toBeCloseTo(2 * Math.PI * 5, 5);
+    expect(path.interpolate(0)).toEqual({ x: 15, y: 20 });
+    expect(path.bbox()).toEqual({ x: 5, y: 15, width: 10, height: 10 });
   });
 });

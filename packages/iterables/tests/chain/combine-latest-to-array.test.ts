@@ -15,7 +15,7 @@ describe('combineLatestToArray', () => {
     }
     
     // Should get combinations as values arrive
-    expect(results.length).toBeGreaterThan(0);
+    expect(results).toEqual([[1, 'a'], [2, 'b'], [3, 'c']]);
     expect(results[0]).toHaveLength(2);
   });
 
@@ -53,7 +53,7 @@ describe('combineLatestToArray', () => {
       results.push(v);
     }
     
-    expect(results.length).toBeGreaterThan(0);
+    expect(results).toEqual([[1, 'a'], [2, 'b']]);
     // Last values should be from the longer source
     const last = results[results.length - 1];
     expect(last[0]).toBe(2);
@@ -82,7 +82,7 @@ describe('combineLatestToArray', () => {
     }
     
     // Should stop when fast() completes
-    expect(results.length).toBeGreaterThan(0);
+    expect(results).toEqual([[1, 'a'], [2, 'a'], [3, 'a']]);
   });
 
   test('with onSourceDone: allow continues after source completes', async () => {
@@ -96,7 +96,7 @@ describe('combineLatestToArray', () => {
       results.push(v);
     }
     
-    expect(results.length).toBeGreaterThan(0);
+    expect(results).toEqual([[1, 'a'], [2, 'b'], [undefined, 'c']]);
   });
 
   test('with finalValue: last keeps last value after done', async () => {
@@ -113,7 +113,7 @@ describe('combineLatestToArray', () => {
       results.push(v);
     }
     
-    expect(results.length).toBeGreaterThan(0);
+    expect(results).toEqual([[1, 'a'], [2, 'b'], [2, 'c']]);
   });
 
   test('with afterEmit: undefined clears values', async () => {
@@ -129,7 +129,7 @@ describe('combineLatestToArray', () => {
       results.push(v);
     }
     
-    expect(results.length).toBeGreaterThan(0);
+    expect(results).toEqual([[1, 'a'], [2, 'b']]);
   });
 
   test('yields unique combinations only', async () => {
@@ -145,7 +145,6 @@ describe('combineLatestToArray', () => {
     }
     
     // Should deduplicate identical combinations
-    // At minimum should have one result
-    expect(results.length).toBeGreaterThanOrEqual(1);
+    expect(results).toEqual([[1, 'a']]);
   });
 });

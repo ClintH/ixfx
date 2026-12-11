@@ -1,4 +1,4 @@
-import { test, expect, describe } from 'vitest';
+import { test, expect, describe, vi, afterEach } from 'vitest';
 import * as Timer from '../src/timer.js';
 import type { Timer as TimerType } from '../src/timer.js';
 import * as Elapsed from '@ixfx/core/elapsed';
@@ -19,6 +19,10 @@ const createMockTimer = (elapsedValues: number[]): TimerType => {
 };
 
 describe('of-total', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   test('without clamping - values can exceed 1', () => {
     const mockTimer = createMockTimer([0, 250, 500, 750, 1000]);
     const timer = Timer.ofTotal(500, { clampValue: false, timer: mockTimer });
@@ -66,25 +70,32 @@ describe('of-total', () => {
     expect(timer()).toBe(1);      // 100%
   });
 
-  test('integration with real timer - loose tolerance', async () => {
-    // This test uses actual time but with relaxed expectations
+  test('integration with fake timer - exact values', async () => {
+    vi.useFakeTimers();
     const timer = Timer.ofTotal(200, { clampValue: true });
-    
-    // Initial value should be near 0
-    const v1 = timer();
-    expect(v1).toBeGreaterThanOrEqual(0);
-    expect(v1).toBeLessThan(0.1);
-    
-    // Wait for half the duration
-    await sleep(100);
-    const v2 = timer();
-    expect(v2).toBeGreaterThan(0.3);  // Allow 20% variance
-    expect(v2).toBeLessThan(0.7);
-    
-    // Wait for full duration
-    await sleep(150);
-    const v3 = timer();
-    expect(v3).toBe(1);  // Should be clamped at 1
+
+    // Timer starts on first call
+    expect(timer()).toBe(0);
+
+    await vi.advanceTimersByTimeAsync(100);
+    expect(timer()).toBe(0.5);
+
+    await vi.advanceTimersByTimeAsync(50);
+    expect(timer()).toBe(0.75);
+
+    await vi.advanceTimersByTimeAsync(50);
+    expect(timer()).toBe(1);
+
+    // Clamped at 1 beyond the total
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(timer()).toBe(1);
+  });
+
+  test('integration with real timer real-timer smoke', async () => {
+    const timer = Timer.ofTotal(10, { clampValue: true });
+    expect(timer()).toBeLessThan(0.5);
+    await sleep(25);
+    expect(timer()).toBe(1);  // Clamped at 1
   });
 });
 

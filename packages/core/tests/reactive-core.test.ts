@@ -45,15 +45,6 @@ describe('core/reactive-core', () => {
     test('returns false for arrays', () => {
       expect(isReactive([] as any)).toBe(false);
     });
-
-    test('works as type guard', () => {
-      const value = { on: () => () => {}, onValue: () => () => {} };
-      if (isReactive(value)) {
-        // TypeScript should know value has on and onValue
-        expect(typeof value.on).toBe('function');
-        expect(typeof value.onValue).toBe('function');
-      }
-    });
   });
 
   describe('hasLast', () => {
@@ -132,10 +123,8 @@ describe('core/reactive-core', () => {
         last: () => 42
       };
 
-      if (hasLast(rx)) {
-        // TypeScript should know rx has last()
-        expect(rx.last()).toBe(42);
-      }
+      expect(hasLast(rx)).toBe(true);
+      expect((rx as { last: () => number }).last()).toBe(42);
     });
   });
 });

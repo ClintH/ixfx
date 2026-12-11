@@ -6,21 +6,20 @@ describe('sync/slice', () => {
     test('slices from start to end', () => {
       const gen = slice([1, 2, 3, 4, 5], 1, 3);
       const result = [...gen];
-      expect(result.length).toBeGreaterThanOrEqual(2);
-      expect(result[0]).toBe(2);
+      // end index is inclusive
+      expect(result).toEqual([2, 3, 4]);
     });
 
     test('slices from beginning', () => {
       const gen = slice([1, 2, 3, 4, 5], 0, 2);
       const result = [...gen];
-      expect(result.length).toBeGreaterThanOrEqual(1);
-      expect(result[0]).toBe(1);
+      expect(result).toEqual([1, 2, 3]);
     });
 
     test('slices to end', () => {
       const gen = slice([1, 2, 3, 4, 5], 3);
       const result = [...gen];
-      expect(result.length).toBeGreaterThanOrEqual(2);
+      expect(result).toEqual([4, 5]);
     });
 
     test('slices entire array with no params', () => {
@@ -46,7 +45,7 @@ describe('sync/slice', () => {
     test('yields from slice range', () => {
       const gen = slice([1, 2, 3], 1, 2);
       const result = [...gen];
-      expect(result.length).toBeGreaterThanOrEqual(1);
+      expect(result).toEqual([2, 3]);
     });
 
     test('works with generator input', () => {
@@ -59,14 +58,14 @@ describe('sync/slice', () => {
       }
       const result = slice(gen(), 1, 3);
       const arr = [...result];
-      expect(arr.length).toBeGreaterThanOrEqual(2);
+      expect(arr).toEqual([2, 3, 4]);
     });
 
     test('works with Set input', () => {
       const input = new Set([1, 2, 3, 4, 5]);
       const result = slice(input, 0, 2);
       const arr = [...result];
-      expect(arr.length).toBeGreaterThanOrEqual(1);
+      expect(arr).toEqual([1, 2, 3]);
     });
 
     test('works with string input', () => {

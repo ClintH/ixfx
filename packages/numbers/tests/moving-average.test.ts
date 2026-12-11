@@ -85,11 +85,10 @@ describe('moving-average', () => {
   });
 
   describe('movingAverageWithContext', () => {
-    test('returns context object', () => {
+    test('starts empty', () => {
       const ctx = movingAverageWithContext(3);
-      expect(typeof ctx.seen).toBe('function');
-      expect(Array.isArray(ctx.data)).toBe(true);
-      expect(typeof ctx.average).toBe('number');
+      expect(ctx.data).toEqual([]);
+      expect(ctx.average).toBeNaN();
     });
 
     test('data property returns copy', () => {
@@ -124,11 +123,6 @@ describe('moving-average', () => {
   });
 
   describe('noiseFilter', () => {
-    test('creates with default parameters', () => {
-      const nf = noiseFilter();
-      expect(typeof nf).toBe('function');
-    });
-
     test('filters noise', () => {
       const nf = noiseFilter(1, 0, 1);
       const noisySignal = [10, 12, 9, 11, 10, 12, 9, 11, 10];
@@ -139,12 +133,18 @@ describe('moving-average', () => {
       expect(outputVariance).toBeLessThanOrEqual(inputVariance);
     });
 
-    test('accepts custom timestamp', () => {
+    test('uses custom timestamp for smoothing', () => {
+      // smoothing factor a = r/(r+1), r = 2*PI*cutoff*timeDelta. With a large
+      // time delta, a is ~1 so output tracks the input almost exactly.
       const nf = noiseFilter(1, 0, 1);
-      const result1 = nf(10, 0);
-      const result2 = nf(11, 100);
-      expect(typeof result1).toBe('number');
-      expect(typeof result2).toBe('number');
+      expect(nf(10, 1000)).toBeCloseTo(9.99841, 4);
+      expect(nf(20, 2000)).toBeCloseTo(19.99841, 4);
+    });
+
+    test('small time delta smooths strongly', () => {
+      // r = 2*PI*0.001 -> a ~= 0.00624, so output barely moves from 0
+      const nf = noiseFilter(1, 0, 1);
+      expect(nf(10, 0.001)).toBeCloseTo(0.0624, 3);
     });
   });
 });

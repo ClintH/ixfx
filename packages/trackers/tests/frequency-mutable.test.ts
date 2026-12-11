@@ -190,7 +190,6 @@ describe('FrequencyTracker', () => {
       tracker.add('b');
       
       const debug = tracker.debugString();
-      expect(typeof debug).toBe('string');
       expect(debug).toContain('a');
       expect(debug).toContain('b');
     });

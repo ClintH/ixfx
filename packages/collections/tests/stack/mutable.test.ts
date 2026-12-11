@@ -53,13 +53,6 @@ test('forEachFromTop iterates from top to bottom', () => {
   expect(result).toEqual([3, 2, 1]);
 });
 
-test('push with no arguments returns current length', () => {
-  const stack = new StackMutable<number>({}, [1, 2, 3]);
-  const result = stack.push();
-  expect(result).toBe(3);
-  expect(stack.length).toBe(3);
-});
-
 test('bounded stack - discard additions policy', () => {
   const stack = new StackMutable<string>({ capacity: 3, discardPolicy: 'additions' });
   
@@ -126,44 +119,10 @@ test('mutable factory function', () => {
   expect(stack.isFull).toBe(true);
 });
 
-test('mutable factory with empty starting items', () => {
-  const stack = mutable<string>();
-  expect(stack.isEmpty).toBe(true);
-  
-  stack.push('x');
-  expect(stack.length).toBe(1);
-});
-
-test('pop modifies internal data', () => {
-  const stack = new StackMutable<number>({}, [1, 2, 3]);
-  const initialLength = stack.data.length;
-  
-  stack.pop();
-  expect(stack.data.length).toBe(initialLength - 1);
-  expect(stack.data).toEqual([1, 2]);
-});
-
-test('bounded stack with capacity 1', () => {
-  const stack = new StackMutable<string>({ capacity: 1, discardPolicy: 'older' });
-  stack.push('a');
-  stack.push('b');
-  expect(stack.data).toEqual(['b']);
-  expect(stack.peek).toBe('b');
-});
-
 test('isFull with no capacity returns false', () => {
   const stack = new StackMutable<number>();
   stack.push(1, 2, 3, 4, 5);
   expect(stack.isFull).toBe(false);
-});
-
-test('data property is readonly array', () => {
-  const stack = new StackMutable<number>({}, [1, 2, 3]);
-  expect(Array.isArray(stack.data)).toBe(true);
-  expect(stack.data.length).toBe(3);
-  
-  stack.push(4);
-  expect(stack.data.length).toBe(4);
 });
 
 test('multiple push and pop operations', () => {

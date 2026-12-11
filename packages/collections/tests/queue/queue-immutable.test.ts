@@ -50,8 +50,7 @@ test(`bounded`, () => {
     // Queue peek always returns oldest item, not the latest
     expect(c.peek === `test`).toBe(true);
 
-    if (i < 3) expect(c.isFull).toBe(false);
-    else expect(c.isFull).toBe(true);
+    expect(c.isFull).toBe(i >= 3);
     expect(c.isEmpty).toBe(false);
   }
 
@@ -187,28 +186,4 @@ test(`bounded`, () => {
   );
   g = g.enqueue(`test3`);
   expect(g.toArray()).toEqual([ `test0`, `test1`, `test3` ]);
-});
-
-test(`bounded-2`, () => {
-  const capacity = 5;
-  let q = immutable({ capacity });
-  let xCount = 1;
-  let yCount = 1;
-  const gen = () => ({ x: xCount++, y: yCount++ });
-
-  q = q.enqueue(gen());
-  q = q.enqueue(gen());
-  q = q.enqueue(gen());
-  q = q.enqueue(gen());
-  q = q.enqueue(gen());
-  q = q.enqueue(gen());
-  expect(q.length).toBe(capacity);
-  expect(q.isFull).toBe(true);
-  expect(q.toArray()).toEqual([
-    { x: 1, y: 1 },
-    { x: 2, y: 2 },
-    { x: 3, y: 3 },
-    { x: 4, y: 4 },
-    { x: 5, y: 5 }
-  ]);
 });

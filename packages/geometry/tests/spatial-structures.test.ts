@@ -85,7 +85,6 @@ it(`pointTracker tracks relations between seen points`, () => {
   t.mark();
   vi.advanceTimersByTime(100);
   const third = t.seen({ x: 6, y: 4 });
-  expect(third.fromMark).toBeDefined();
   expect(third.fromMark?.distanceFromStart).toBeCloseTo(3);
 
   // Reset clears everything

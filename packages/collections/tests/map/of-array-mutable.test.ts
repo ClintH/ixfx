@@ -84,11 +84,12 @@ test('events-added-values', () => {
 
 test('events-delete-key', () => {
   const m = ofArrayMutable<string>();
-  expect.assertions(1);
+  const deletedKeys: string[] = [];
   m.addEventListener(`deleteKey`, (event) => {
-    if (event.key === `a`) expect(true).toBeTruthy();
+    deletedKeys.push(event.key);
   });
   doStuff(m);
+  expect(deletedKeys).toEqual([`a`]);
 });
 
 test(`events-clear`, () => {

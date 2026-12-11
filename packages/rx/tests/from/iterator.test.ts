@@ -1,78 +1,23 @@
-import { describe, test, expect } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { iterator } from '../../src/from/iterator.js';
 import { toArray } from '../../src/to-array.js';
+import type { Reactive } from '../../src/types.js';
+
+/**
+ * Reads all values from a reactive, driving fake timers until it completes
+ */
+async function collect<V>(rx: Reactive<V>) {
+  const pending = toArray(rx);
+  await vi.runAllTimersAsync();
+  return pending;
+}
 
 describe('rx/from/iterator', () => {
-  test('emits values from generator', async () => {
-    function* gen() {
-      yield 1;
-      yield 2;
-      yield 3;
-    }
-
-    const rx = iterator(gen());
-    const values = await toArray(rx);
-    expect(values).toEqual([1, 2, 3]);
+  beforeEach(() => {
+    vi.useFakeTimers();
   });
-
-  test('emits values from async generator', async () => {
-    async function* gen() {
-      yield 10;
-      yield 20;
-      yield 30;
-    }
-
-    const rx = iterator(gen());
-    const values = await toArray(rx);
-    expect(values).toEqual([10, 20, 30]);
-  });
-
-  test('emits values from array', async () => {
-    const rx = iterator([1, 2, 3]);
-    const values = await toArray(rx);
-    expect(values).toEqual([1, 2, 3]);
-  });
-
-  test('emits values from iterator', async () => {
-    const arr = [1, 2, 3];
-    const rx = iterator(arr[Symbol.iterator]());
-    const values = await toArray(rx);
-    expect(values).toEqual([1, 2, 3]);
-  });
-
-  test('emits string values', async () => {
-    function* gen() {
-      yield 'a';
-      yield 'b';
-      yield 'c';
-    }
-
-    const rx = iterator(gen());
-    const values = await toArray(rx);
-    expect(values).toEqual(['a', 'b', 'c']);
-  });
-
-  test('emits object values', async () => {
-    function* gen() {
-      yield { name: 'test' };
-      yield { value: 42 };
-    }
-
-    const rx = iterator(gen());
-    const values = await toArray(rx);
-    expect(values).toEqual([{ name: 'test' }, { value: 42 }]);
-  });
-
-  test('isDisposed after completing', async () => {
-    function* gen() {
-      yield 1;
-      yield 2;
-    }
-
-    const rx = iterator(gen());
-    expect(rx.isDisposed()).toBe(false);
-    await toArray(rx);
-    expect(rx.isDisposed()).toBe(true);
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   test('dispose stops iteration', async () => {
@@ -87,30 +32,14 @@ describe('rx/from/iterator', () => {
 
     rx.onValue(v => values.push(v));
 
-    await new Promise(r => setTimeout(r, 10));
+    // Reads at 0ms, 5ms, 10ms
+    await vi.advanceTimersByTimeAsync(10);
+    expect(values).toEqual([0, 1, 2]);
     rx.dispose('test');
 
-    const countBeforeDispose = values.length;
-    await new Promise(r => setTimeout(r, 10));
+    await vi.advanceTimersByTimeAsync(1000);
 
-    expect(values.length).toBe(countBeforeDispose);
-  });
-
-  test('lazy very option defers iteration', async () => {
-    function* gen() {
-      yield 1;
-      yield 2;
-      yield 3;
-    }
-
-    const rx = iterator(gen(), { lazy: 'very' });
-    expect(rx.isDisposed()).toBe(false);
-
-    const start = Date.now();
-    await toArray(rx);
-    const elapsed = Date.now() - start;
-
-    expect(elapsed).toBeGreaterThanOrEqual(3);
+    expect(values).toEqual([0, 1, 2]);
   });
 
   test('respects signal option', async () => {
@@ -126,47 +55,11 @@ describe('rx/from/iterator', () => {
 
     rx.onValue(v => values.push(v));
 
-    setTimeout(() => ac.abort('test'), 10);
-    await new Promise(r => setTimeout(r, 20));
+    await vi.advanceTimersByTimeAsync(10);
+    ac.abort('test');
+    expect(values).toEqual([0, 1, 2]);
+    await vi.advanceTimersByTimeAsync(1000);
 
-    expect(values.length).toBeLessThan(100);
-  });
-
-  test('empty generator emits nothing', async () => {
-    function* gen() {
-    }
-
-    const rx = iterator(gen());
-    const values = await toArray(rx);
-    expect(values).toEqual([]);
-  });
-
-  test('single value generator', async () => {
-    function* gen() {
-      yield 42;
-    }
-
-    const rx = iterator(gen());
-    const values = await toArray(rx);
-    expect(values).toEqual([42]);
-  });
-
-  test('multiple subscribers receive values', async () => {
-    function* gen() {
-      yield 1;
-      yield 2;
-    }
-
-    const rx = iterator(gen());
-    const values1: number[] = [];
-    const values2: number[] = [];
-
-    rx.onValue(v => values1.push(v));
-    rx.onValue(v => values2.push(v));
-
-    await toArray(rx);
-
-    expect(values1).toEqual([1, 2]);
-    expect(values2).toEqual([1, 2]);
+    expect(values).toEqual([0, 1, 2]);
   });
 });

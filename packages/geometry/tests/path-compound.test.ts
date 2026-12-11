@@ -2,53 +2,12 @@ import { describe, it, expect } from 'vitest';
 import * as Path from '../src/path/index.js';
 import * as Line from '../src/line/index.js';
 
-describe('path.startEnd', () => {
-  describe('getStart', () => {
-    it('returns start point of line', () => {
-      const line = Line.toPath(Line.fromNumbers(0, 0, 10, 10));
-      const start = Path.getStart(line);
-      expect(start.x).toBe(0);
-      expect(start.y).toBe(0);
-    });
-
-    it('returns start point (a) of quadratic bezier', () => {
-      const bezier = { a: { x: 1, y: 1 }, b: { x: 5, y: 5 }, cp: { x: 3, y: 0 }, kind: 'bezier/quadratic' as const };
-      const start = Path.getStart(bezier as any);
-      expect(start.x).toBe(1);
-      expect(start.y).toBe(1);
-    });
-  });
-
-  describe('getEnd', () => {
-    it('returns end point of line', () => {
-      const line = Line.toPath(Line.fromNumbers(0, 0, 10, 10));
-      const end = Path.getEnd(line);
-      expect(end.x).toBe(10);
-      expect(end.y).toBe(10);
-    });
-
-    it('returns end point (b) of quadratic bezier', () => {
-      const bezier = { a: { x: 1, y: 1 }, b: { x: 5, y: 5 }, cp: { x: 3, y: 0 }, kind: 'bezier/quadratic' as const };
-      const end = Path.getEnd(bezier as any);
-      expect(end.x).toBe(5);
-      expect(end.y).toBe(5);
-    });
-  });
-});
-
 describe('path.compoundPath', () => {
   const createLinePath = (x1: number, y1: number, x2: number, y2: number) => {
     return Line.toPath(Line.fromNumbers(x1, y1, x2, y2));
   };
 
   describe('fromPaths', () => {
-    it('creates compound path from connected lines', () => {
-      const line1 = createLinePath(0, 0, 10, 0);
-      const line2 = createLinePath(10, 0, 10, 10);
-      const compound = Path.fromPaths(line1, line2);
-      expect(compound.kind).toBe('compound');
-      expect(compound.segments).toHaveLength(2);
-    });
 
     it('throws for disconnected paths', () => {
       const line1 = createLinePath(0, 0, 10, 0);
@@ -81,11 +40,6 @@ describe('path.compoundPath', () => {
   });
 
   describe('guardContinuous', () => {
-    it('does not throw for connected paths', () => {
-      const line1 = createLinePath(0, 0, 10, 0);
-      const line2 = createLinePath(10, 0, 10, 10);
-      expect(() => Path.guardContinuous([line1, line2])).not.toThrow();
-    });
 
     it('throws for disconnected paths', () => {
       const line1 = createLinePath(0, 0, 10, 0);

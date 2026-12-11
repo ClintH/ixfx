@@ -3,13 +3,6 @@ import { objectProxy, arrayProxy } from '../../src/from/object-proxy.js';
 
 describe('rx/from/object-proxy', () => {
   describe('objectProxy', () => {
-    test('creates proxy and reactive from object', () => {
-      const { proxy, rx } = objectProxy({ x: 10, y: 20 });
-
-      expect(proxy.x).toBe(10);
-      expect(proxy.y).toBe(20);
-      expect(rx.last()).toEqual({ x: 10, y: 20 });
-    });
 
     test('proxy property change emits on reactive', () => {
       const { proxy, rx } = objectProxy({ value: 0 });
@@ -59,12 +52,6 @@ describe('rx/from/object-proxy', () => {
   });
 
   describe('arrayProxy', () => {
-    test('creates proxy and reactive from array', () => {
-      const { proxy, rx } = arrayProxy([1, 2, 3]);
-
-      expect(proxy[0]).toBe(1);
-      expect(rx.last()).toEqual([1, 2, 3]);
-    });
 
     test('proxy index assignment emits on reactive', () => {
       const { proxy, rx } = arrayProxy([1, 2, 3]);
@@ -101,16 +88,6 @@ describe('rx/from/object-proxy', () => {
   });
 
   describe('edge cases', () => {
-    test('nested objects work', () => {
-      const { proxy, rx } = objectProxy({
-        user: { profile: { name: 'test' } }
-      });
-
-      proxy.user.profile.name = 'updated';
-
-      const last = rx.last() as { user: { profile: { name: string } } };
-      expect(last.user.profile.name).toBe('updated');
-    });
 
     test('array with objects works', () => {
       const { proxy, rx } = arrayProxy([{ id: 1 }, { id: 2 }]);

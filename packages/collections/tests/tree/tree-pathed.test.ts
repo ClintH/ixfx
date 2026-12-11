@@ -24,19 +24,15 @@ describe(`pathed fs`, () => {
   it(`get-1`, () => {
     const n = p.getNode(`/Users/admin/Documents/project/a/file.txt`);
     expect(n?.value).toEqual({ label: `file.txt`, value: { x: `/Users/admin/Documents/project/a/file.txt` } });
-    if (n) {
-      expect(p.getPath(n, true)).toEqual(`/Users/admin/Documents/project/a/file.txt`);
-      expect(p.getPath(n, false)).toEqual(`/Users/admin/Documents/project/a/`);
-    }
+    expect(p.getPath(n!, true)).toEqual(`/Users/admin/Documents/project/a/file.txt`);
+    expect(p.getPath(n!, false)).toEqual(`/Users/admin/Documents/project/a/`);
   });
 
   it(`get-2`, () => {
     const n = p.getNode(`/Users/admin/Documents/project/`);
     expect(n?.value).toEqual({ label: `project`, value: undefined });
-    if (n) {
-      expect(p.getPath(n, true)).toEqual(`/Users/admin/Documents/project/`);
-      expect(p.getPath(n, false)).toEqual(`/Users/admin/Documents/`);
-    }
+    expect(p.getPath(n!, true)).toEqual(`/Users/admin/Documents/project/`);
+    expect(p.getPath(n!, false)).toEqual(`/Users/admin/Documents/`);
   });
 });
 

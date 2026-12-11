@@ -88,6 +88,15 @@ export default defineConfig({
         test: {
           name: `node`,
           environment: `node`,
+          // Fast path: share modules between files in a worker (import time was
+          // ~5x test time). Cleanup is enforced in vitest.setup.node.ts and
+          // order-dependence is guarded by `pnpm test:shuffle`.
+          isolate: false,
+          restoreMocks: true,
+          unstubGlobals: true,
+          unstubEnvs: true,
+          setupFiles: [`./vitest.setup.node.ts`],
+          slowTestThreshold: 50,
           include: [`packages/*/tests/**/*.test.ts`],
           exclude: [
             `packages/dom/tests/**`,

@@ -1,8 +1,14 @@
-import { test, expect, describe } from 'vitest';
+import { test, expect, describe, vi, beforeEach, afterEach } from 'vitest';
 import { rate, RateTracker } from '../src/rate-tracker.js';
-import { sleep } from '@ixfx/core';
 
 describe('RateTracker', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   describe('basic event tracking', () => {
     test('tracks events', () => {
       const tracker = rate();
@@ -14,9 +20,10 @@ describe('RateTracker', () => {
       expect(tracker.perSecond).toBeGreaterThan(0);
     });
 
-    test('perSecond is 0 with no events', () => {
+    test('perSecond is 0 with no events', async () => {
       const tracker = rate();
-      // Just created, no events
+      // Some time passes, but no events (zero elapsed time would give NaN)
+      await vi.advanceTimersByTimeAsync(10);
       expect(tracker.perSecond).toBe(0);
     });
   });
@@ -26,24 +33,22 @@ describe('RateTracker', () => {
       const tracker = rate();
       
       tracker.mark();
-      await sleep(100);
+      await vi.advanceTimersByTimeAsync(100);
       tracker.mark();
       
-      const perSecond = tracker.perSecond;
-      expect(typeof perSecond).toBe('number');
-      expect(perSecond).toBeGreaterThan(0);
+      // 2 events over 100ms
+      expect(tracker.perSecond).toBe(20);
     });
 
     test('calculates perMinute', async () => {
       const tracker = rate();
       
       tracker.mark();
-      await sleep(100);
+      await vi.advanceTimersByTimeAsync(100);
       tracker.mark();
       
-      const perMinute = tracker.perMinute;
-      expect(typeof perMinute).toBe('number');
-      expect(perMinute).toBeGreaterThan(0);
+      // 2 events over 100ms
+      expect(tracker.perMinute).toBeCloseTo(1200, 6);
     });
   });
 
@@ -59,9 +64,8 @@ describe('RateTracker', () => {
       expect(intervals).toHaveProperty('min');
       expect(intervals).toHaveProperty('max');
       expect(intervals).toHaveProperty('avg');
-      expect(typeof intervals.min).toBe('number');
-      expect(typeof intervals.max).toBe('number');
-      expect(typeof intervals.avg).toBe('number');
+      // Fake timers: all marks happen at the same instant
+      expect(intervals).toEqual({ min: 0, max: 0, avg: 0 });
     });
 
     test('avg is 0 with single event', () => {
@@ -83,26 +87,24 @@ describe('RateTracker', () => {
       const tracker = rate();
       
       tracker.mark();
-      await sleep(50);
+      await vi.advanceTimersByTimeAsync(50);
       tracker.mark();
-      await sleep(50);
+      await vi.advanceTimersByTimeAsync(50);
       tracker.mark();
       
       const intervals = tracker.computeIntervals();
-      // Two intervals of ~50ms each, avg should be ~50
-      expect(intervals.avg).toBeGreaterThan(40);
-      expect(intervals.avg).toBeLessThan(100);
+      expect(intervals).toEqual({ min: 50, max: 50, avg: 50 });
     });
   });
 
   describe('reset functionality', () => {
-    test('reset clears events', () => {
+    test('reset clears events', async () => {
       const tracker = rate();
       tracker.mark();
       tracker.mark();
       
       tracker.reset();
-      
+      await vi.advanceTimersByTimeAsync(10);
       expect(tracker.perSecond).toBe(0);
       const intervals = tracker.computeIntervals();
       expect(intervals.avg).toBe(0);
@@ -114,10 +116,11 @@ describe('RateTracker', () => {
       tracker.reset();
       
       tracker.mark();
-      await sleep(50);
+      await vi.advanceTimersByTimeAsync(50);
       tracker.mark();
       
-      expect(tracker.perSecond).toBeGreaterThan(0);
+      // 2 events over 50ms (reset cleared the first event)
+      expect(tracker.perSecond).toBe(40);
     });
   });
 
@@ -157,23 +160,25 @@ describe('RateTracker', () => {
     test('elapsed increases over time', async () => {
       const tracker = rate();
       const elapsed1 = tracker.elapsed;
+      expect(elapsed1).toBe(0);
       
-      await sleep(50);
+      await vi.advanceTimersByTimeAsync(50);
       const elapsed2 = tracker.elapsed;
       
-      expect(elapsed2).toBeGreaterThan(elapsed1);
+      expect(elapsed2).toBe(50);
     });
 
     test('elapsed resets on reset', async () => {
       const tracker = rate();
       tracker.mark();
-      await sleep(50);
+      await vi.advanceTimersByTimeAsync(50);
       
       const elapsedBefore = tracker.elapsed;
       tracker.reset();
       const elapsedAfter = tracker.elapsed;
       
-      expect(elapsedAfter).toBeLessThan(elapsedBefore);
+      expect(elapsedBefore).toBe(50);
+      expect(elapsedAfter).toBe(0);
     });
   });
 });

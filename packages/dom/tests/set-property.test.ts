@@ -15,7 +15,6 @@ describe('set-property', () => {
       const el = document.createElement('div');
       
       const setter = setText(el);
-      expect(typeof setter).toBe('function');
       
       setter('Dynamic Text');
       expect(el.textContent).toBe('Dynamic Text');
@@ -61,7 +60,6 @@ describe('set-property', () => {
       const el = document.createElement('div');
       
       const setter = setHtml(el);
-      expect(typeof setter).toBe('function');
       
       setter('<em>Italic</em>');
       expect(el.innerHTML).toBe('<em>Italic</em>');
@@ -101,7 +99,6 @@ describe('set-property', () => {
       const el = document.createElement('input');
       
       const setter = setProperty('value', el);
-      expect(typeof setter).toBe('function');
       
       setter('setter value');
       expect((el as HTMLInputElement).value).toBe('setter value');

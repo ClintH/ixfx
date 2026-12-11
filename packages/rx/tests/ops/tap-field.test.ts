@@ -22,31 +22,6 @@ describe('rx/ops tap & field', () => {
   });
 
   describe('field', () => {
-    test('extracts field from object', () => {
-      const source = manual<{ name: string; age: number }>();
-      const nameStream = field(source, 'name');
-      
-      const values: string[] = [];
-      nameStream.onValue(v => values.push(v as string));
-      
-      source.set({ name: 'Alice', age: 30 });
-      source.set({ name: 'Bob', age: 25 });
-      
-      expect(values).toEqual(['Alice', 'Bob']);
-    });
-
-    test('extracts numeric field', () => {
-      const source = manual<{ name: string; age: number }>();
-      const ageStream = field(source, 'age');
-      
-      const values: number[] = [];
-      ageStream.onValue(v => values.push(v as number));
-      
-      source.set({ name: 'Alice', age: 30 });
-      source.set({ name: 'Bob', age: 25 });
-      
-      expect(values).toEqual([30, 25]);
-    });
 
     test('uses fallback field value', () => {
       const source = manual<{ name?: string }>();

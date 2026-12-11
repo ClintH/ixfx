@@ -35,19 +35,11 @@ describe('raycast/intersections', () => {
 });
 
 describe('raycast/raycast2d', () => {
-  test('creates raycast function', () => {
-    const line = fromPoints({ x: 5, y: 0 }, { x: 5, y: 10 });
-    const raycaster = raycast2d([line]);
-    
-    expect(typeof raycaster).toBe('function');
-  });
-
   test('returns hits for point', () => {
     const line = fromPoints({ x: 5, y: 0 }, { x: 5, y: 10 });
     const raycaster = raycast2d([line]);
     const hits = raycaster({ x: 0, y: 5 });
     
-    // Should have some hits
     expect(hits.length).toBeGreaterThan(0);
   });
 

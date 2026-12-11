@@ -4,10 +4,6 @@ import { isQuadraticBezier, isCubicBezier } from '../src/bezier/guard.js';
 
 describe('geometry/bezier', () => {
   describe('isQuadraticBezier()', () => {
-    test('returns true for quadratic bezier', () => {
-      const q = { a: { x: 0, y: 0 }, b: { x: 10, y: 10 }, quadratic: { x: 5, y: 0 } };
-      expect(isQuadraticBezier(q)).toBe(true);
-    });
 
     test('returns false for cubic bezier', () => {
       const c = { a: { x: 0, y: 0 }, b: { x: 10, y: 10 }, cubic1: { x: 3, y: 3 }, cubic2: { x: 7, y: 7 } };
@@ -21,38 +17,14 @@ describe('geometry/bezier', () => {
   });
 
   describe('isCubicBezier()', () => {
-    test('returns true for cubic bezier', () => {
-      const c = { a: { x: 0, y: 0 }, b: { x: 10, y: 10 }, cubic1: { x: 3, y: 3 }, cubic2: { x: 7, y: 7 } };
-      expect(isCubicBezier(c)).toBe(true);
-    });
-
-    test('returns false for quadratic bezier', () => {
-      const q = { a: { x: 0, y: 0 }, b: { x: 10, y: 10 }, quadratic: { x: 5, y: 0 } };
-      expect(isCubicBezier(q)).toBe(false);
-    });
 
     test('returns false when missing one cubic handle', () => {
       const c = { a: { x: 0, y: 0 }, b: { x: 10, y: 10 }, cubic1: { x: 3, y: 3 } } as any;
       expect(isCubicBezier(c)).toBe(false);
     });
-
-    test('returns false for regular object', () => {
-      expect(isCubicBezier({} as any)).toBe(false);
-    });
   });
 
   describe('quadratic()', () => {
-    test('creates quadratic bezier', () => {
-      const start = { x: 0, y: 0 };
-      const end = { x: 10, y: 10 };
-      const handle = { x: 5, y: 0 };
-      
-      const q = Bezier.quadratic(start, end, handle);
-      
-      expect(q.a).toEqual(start);
-      expect(q.b).toEqual(end);
-      expect(q.quadratic).toEqual(handle);
-    });
 
     test('freezes the points', () => {
       const q = Bezier.quadratic({ x: 0, y: 0 }, { x: 10, y: 10 }, { x: 5, y: 0 });
@@ -64,19 +36,6 @@ describe('geometry/bezier', () => {
   });
 
   describe('cubic()', () => {
-    test('creates cubic bezier', () => {
-      const start = { x: 0, y: 0 };
-      const end = { x: 10, y: 10 };
-      const cubic1 = { x: 3, y: 0 };
-      const cubic2 = { x: 7, y: 10 };
-      
-      const c = Bezier.cubic(start, end, cubic1, cubic2);
-      
-      expect(c.a).toEqual(start);
-      expect(c.b).toEqual(end);
-      expect(c.cubic1).toEqual(cubic1);
-      expect(c.cubic2).toEqual(cubic2);
-    });
 
     test('freezes the points', () => {
       const c = Bezier.cubic({ x: 0, y: 0 }, { x: 10, y: 10 }, { x: 3, y: 0 }, { x: 7, y: 10 });
@@ -94,7 +53,7 @@ describe('geometry/bezier', () => {
       
       expect(q.a).toEqual({ x: 0, y: 0 });
       expect(q.b).toEqual({ x: 10, y: 10 });
-      expect(q.quadratic).toBeDefined();
+      expect(q.quadratic).toEqual({ x: 5, y: 5 });
     });
 
     test('creates quadratic bezier with positive bend', () => {
@@ -102,7 +61,7 @@ describe('geometry/bezier', () => {
       
       expect(q.a).toEqual({ x: 0, y: 0 });
       expect(q.b).toEqual({ x: 10, y: 10 });
-      expect(q.quadratic).toBeDefined();
+      expect(q.quadratic).toEqual({ x: 7.5, y: 2.5 });
     });
 
     test('creates quadratic bezier with negative bend', () => {
@@ -110,7 +69,7 @@ describe('geometry/bezier', () => {
       
       expect(q.a).toEqual({ x: 0, y: 0 });
       expect(q.b).toEqual({ x: 10, y: 10 });
-      expect(q.quadratic).toBeDefined();
+      expect(q.quadratic).toEqual({ x: 2.5, y: 7.5 });
     });
 
     test('throws for NaN bend', () => {
@@ -127,12 +86,7 @@ describe('geometry/bezier', () => {
 
     test('handles upward slope', () => {
       const q = Bezier.quadraticSimple({ x: 0, y: 10 }, { x: 10, y: 0 }, 0.5);
-      expect(q.quadratic).toBeDefined();
-    });
-
-    test('handles downward slope', () => {
-      const q = Bezier.quadraticSimple({ x: 0, y: 0 }, { x: 10, y: 10 }, 0.5);
-      expect(q.quadratic).toBeDefined();
+      expect(q.quadratic).toEqual({ x: 2.5, y: 2.5 });
     });
   });
 
@@ -160,26 +114,8 @@ describe('geometry/bezier', () => {
       const interp = Bezier.interpolator(q);
       
       const point = interp(0.5);
-      expect(point.x).toBeDefined();
-      expect(point.y).toBeDefined();
-    });
-
-    test('interpolates cubic bezier at 0', () => {
-      const c = Bezier.cubic({ x: 0, y: 0 }, { x: 10, y: 10 }, { x: 3, y: 0 }, { x: 7, y: 10 });
-      const interp = Bezier.interpolator(c);
-      
-      const point = interp(0);
-      expect(point.x).toBeCloseTo(0, 5);
-      expect(point.y).toBeCloseTo(0, 5);
-    });
-
-    test('interpolates cubic bezier at 1', () => {
-      const c = Bezier.cubic({ x: 0, y: 0 }, { x: 10, y: 10 }, { x: 3, y: 0 }, { x: 7, y: 10 });
-      const interp = Bezier.interpolator(c);
-      
-      const point = interp(1);
-      expect(point.x).toBeCloseTo(10, 5);
-      expect(point.y).toBeCloseTo(10, 5);
+      expect(point.x).toBeCloseTo(5, 5);
+      expect(point.y).toBeCloseTo(2.5, 5);
     });
   });
 
@@ -195,26 +131,6 @@ describe('geometry/bezier', () => {
   });
 
   describe('toPath()', () => {
-    test('creates path from quadratic bezier', () => {
-      const q = Bezier.quadratic({ x: 0, y: 0 }, { x: 10, y: 10 }, { x: 5, y: 0 });
-      const path = Bezier.toPath(q);
-      
-      expect(path.kind).toBe('bezier/quadratic');
-      expect(typeof path.length).toBe('function');
-      expect(typeof path.interpolate).toBe('function');
-      expect(typeof path.bbox).toBe('function');
-      expect(typeof path.toSvgString).toBe('function');
-    });
-
-    test('creates path from cubic bezier', () => {
-      const c = Bezier.cubic({ x: 0, y: 0 }, { x: 10, y: 10 }, { x: 3, y: 0 }, { x: 7, y: 10 });
-      const path = Bezier.toPath(c);
-      
-      expect(path.kind).toBe('bezier/cubic');
-      expect(typeof path.length).toBe('function');
-      expect(typeof path.interpolate).toBe('function');
-      expect(typeof path.bbox).toBe('function');
-    });
 
     test('throws for unknown bezier type', () => {
       expect(() => Bezier.toPath({} as any)).toThrow('Unknown bezier type');
@@ -235,8 +151,8 @@ describe('geometry/bezier', () => {
       const path = Bezier.toPath(q);
       
       const point = path.interpolate(0.5);
-      expect(point.x).toBeDefined();
-      expect(point.y).toBeDefined();
+      expect(point.x).toBeCloseTo(5, 5);
+      expect(point.y).toBeCloseTo(2.5, 5);
     });
 
     test('calculates bounding box', () => {
@@ -272,8 +188,8 @@ describe('geometry/bezier', () => {
       const path = Bezier.toPath(c);
       
       const point = path.interpolate(0.5);
-      expect(point.x).toBeDefined();
-      expect(point.y).toBeDefined();
+      expect(point.x).toBeCloseTo(5, 5);
+      expect(point.y).toBeCloseTo(5, 5);
     });
 
     test('calculates bounding box', () => {

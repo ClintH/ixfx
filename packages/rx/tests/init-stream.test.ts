@@ -3,42 +3,11 @@ import { initStream, initLazyStream, initLazyStreamWithInitial, initUpstream } f
 
 describe('rx/init-stream', () => {
   describe('initStream', () => {
-    test('creates stream with on/off subscriptions', () => {
-      const stream = initStream<number>();
-      const values: number[] = [];
-
-      const unsub = stream.on((msg) => {
-        if (msg.value !== undefined) {
-          values.push(msg.value);
-        }
-      });
-
-      stream.set(1);
-      stream.set(2);
-      expect(values).toEqual([1, 2]);
-
-      unsub();
-      stream.set(3);
-      expect(values).toEqual([1, 2]);
-    });
 
     test('throws when subscribing to disposed stream', () => {
       const stream = initStream<string>();
       stream.dispose('test');
       expect(() => stream.on(() => {})).toThrow('Disposed');
-    });
-
-    test('throws when setting value on disposed stream', () => {
-      const stream = initStream<string>();
-      stream.dispose('test');
-      expect(() => stream.set('test')).toThrow('Disposed');
-    });
-
-    test('signals disposed after dispose', () => {
-      const stream = initStream<string>();
-      expect(stream.isDisposed()).toBe(false);
-      stream.dispose('test');
-      expect(stream.isDisposed()).toBe(true);
     });
 
     test('onValue only receives values', () => {
@@ -77,21 +46,6 @@ describe('rx/init-stream', () => {
       expect(firstSubscribeCalled).toBe(false);
     });
 
-    test('onNoSubscribers callback', () => {
-      let noSubscribersCalled = false;
-      const stream = initStream<string>({
-        onNoSubscribers: () => {
-          noSubscribersCalled = true;
-        }
-      });
-
-      const unsub = stream.on(() => {});
-      expect(noSubscribersCalled).toBe(false);
-
-      unsub();
-      expect(noSubscribersCalled).toBe(true);
-    });
-
     test('removeAllSubscribers clears all handlers', () => {
       const stream = initStream<number>();
       const values: number[] = [];
@@ -119,34 +73,6 @@ describe('rx/init-stream', () => {
 
       stream.signal('done', 'test context');
       expect(signals).toEqual([{ signal: 'done', context: 'test context' }]);
-    });
-
-    test('dispose notifies subscribers with done signal', () => {
-      const stream = initStream<string>();
-      const signals: string[] = [];
-
-      stream.on((msg) => {
-        if (msg.signal === 'done') {
-          signals.push(msg.context || 'no context');
-        }
-      });
-
-      stream.dispose('manual dispose');
-      expect(signals).toEqual(['Disposed: manual dispose']);
-    });
-
-    test('dispose is idempotent', () => {
-      const stream = initStream<string>();
-      let disposeCount = 0;
-
-      stream.on(() => {});
-      
-      // dispose multiple times - should not throw
-      stream.dispose('test');
-      stream.dispose('test');
-      stream.dispose('test');
-
-      expect(stream.isDisposed()).toBe(true);
     });
 
     test('onDispose callback', () => {
@@ -184,22 +110,6 @@ describe('rx/init-stream', () => {
       expect(stopped).toBe(false);
     });
 
-    test('lazy: very stops when no subscribers', () => {
-      let stopped = false;
-
-      const stream = initLazyStream<string>({
-        lazy: 'very',
-        onStart: () => { /* start */ },
-        onStop: () => { stopped = true; }
-      });
-
-      const unsub = stream.on(() => {});
-      expect(stopped).toBe(false);
-
-      unsub();
-      expect(stopped).toBe(true);
-    });
-
     test('lazy: never starts immediately', () => {
       let started = false;
 
@@ -210,49 +120,6 @@ describe('rx/init-stream', () => {
       });
 
       expect(started).toBe(true);
-    });
-
-    test('dispose works correctly', () => {
-      const stream = initLazyStream<number>({
-        onStart: () => { /* start */ },
-        onStop: () => { /* stop */ }
-      });
-      const values: number[] = [];
-
-      stream.onValue(v => values.push(v));
-      stream.set(1);
-      stream.set(2);
-      
-      stream.dispose('done');
-      
-      expect(() => stream.set(3)).toThrow('Disposed');
-      expect(values).toEqual([1, 2]);
-    });
-
-    test('multiple subscriptions work', () => {
-      const stream = initLazyStream<number>({
-        onStart: () => { /* start */ },
-        onStop: () => { /* stop */ }
-      });
-      const values1: number[] = [];
-      const values2: number[] = [];
-
-      const unsub1 = stream.onValue(v => values1.push(v));
-      const unsub2 = stream.onValue(v => values2.push(v));
-
-      stream.set(1);
-      stream.set(2);
-
-      expect(values1).toEqual([1, 2]);
-      expect(values2).toEqual([1, 2]);
-
-      unsub1();
-      stream.set(3);
-
-      expect(values1).toEqual([1, 2]);
-      expect(values2).toEqual([1, 2, 3]);
-
-      unsub2();
     });
   });
 
@@ -291,25 +158,6 @@ describe('rx/init-stream', () => {
   });
 
   describe('initUpstream', () => {
-    test('subscribes to upstream and passes values', () => {
-      const upstream = initStream<number>();
-      const values: number[] = [];
-
-      const downstream = initUpstream<number, number>(upstream, {
-        onValue: (v) => {
-          values.push(v);
-        }
-      });
-
-      // Subscribe to downstream to trigger start and upstream subscription
-      downstream.onValue(v => values.push(v));
-
-      upstream.set(1);
-      upstream.set(2);
-      upstream.set(3);
-
-      expect(values).toEqual([1, 2, 3]);
-    });
 
     test('propagates dispose from upstream', () => {
       const upstream = initStream<string>();

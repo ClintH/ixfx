@@ -15,23 +15,19 @@ test(`mersenne-twister-seed`, () => {
     r2.push(mt2.float());
   }
 
-  for (let index = 0; index < tests; index++) {
-    expect(r1[ index ]).toBe(r2[ index ]);
-  }
+  // Single array comparison (calling expect() 10k times is the slow part)
+  expect(r1).toEqual(r2);
 })
 
 test(`mersenne-twister-integer`, () => {
   const mt = R.mersenneTwister();
   const tests = 10_000;
-  for (let index = 0; index < tests; index++) {
-    const v = mt.integer(10);
-    expect(v < 10).toBe(true);
+  // Collect all values, then assert once per batch rather than 10k expect() calls
+  const upTo10: number[] = [];
+  for (let index = 0; index < tests; index++) upTo10.push(mt.integer(10));
+  expect(upTo10.filter(v => !(v < 10))).toEqual([]);
 
-  }
-
-  for (let index = 0; index < tests; index++) {
-    const v = mt.integer(10, 5);
-    expect(v >= 5).toBe(true);
-    expect(v < 10).toBe(true);
-  }
+  const from5: number[] = [];
+  for (let index = 0; index < tests; index++) from5.push(mt.integer(10, 5));
+  expect(from5.filter(v => !(v >= 5 && v < 10))).toEqual([]);
 });

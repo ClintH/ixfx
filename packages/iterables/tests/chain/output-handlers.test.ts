@@ -1,10 +1,17 @@
-import { describe, test, expect } from 'vitest';
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
 import { asArray } from '../../src/chain/as-array.js';
 import { asValue } from '../../src/chain/as-value.js';
 import { asPromise } from '../../src/chain/as-promise.js';
 import { sleep } from '@ixfx/core';
 
 describe('chain output handlers', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   describe('asArray', () => {
     test('converts generator to array', async () => {
       async function* gen() {
@@ -61,11 +68,15 @@ describe('chain output handlers', () => {
       }
       
       const start = Date.now();
-      const result = await asArray(slowGen(), { elapsed: 50 });
+      const pending = asArray(slowGen(), { elapsed: 50 });
+      await vi.runAllTimersAsync();
+      const result = await pending;
       const elapsed = Date.now() - start;
-      
-      // Should stop early due to elapsed timeout
-      expect(elapsed).toBeLessThan(200);
+
+      // Elapsed is checked as each value arrives: stops after value 2 (at 100ms)
+      // rather than waiting 200ms for all values
+      expect(result).toEqual([1, 2]);
+      expect(elapsed).toBe(100);
     });
   });
 
@@ -83,14 +94,14 @@ describe('chain output handlers', () => {
       expect(getValue()).toBeUndefined();
       
       // Wait for first value
-      await sleep(10);
+      await vi.advanceTimersByTimeAsync(10);
       const val1 = getValue();
       expect(val1).toBe(1);
-      
+
       // Wait a bit more
-      await sleep(10);
+      await vi.advanceTimersByTimeAsync(10);
       const val2 = getValue();
-      expect([1, 2, 3]).toContain(val2);
+      expect(val2).toBe(2);
     });
 
     test('uses initialValue when no value emitted', () => {
@@ -117,7 +128,7 @@ describe('chain output handlers', () => {
       const getValue = asValue(factory as any, 'initial');
       expect(getValue()).toBe('initial');
       
-      await sleep(10);
+      await vi.advanceTimersByTimeAsync(10);
       expect(getValue()).toBe('test');
     });
   });

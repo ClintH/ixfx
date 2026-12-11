@@ -1,7 +1,12 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi, afterEach } from 'vitest';
 import * as Flow from "../src/index.js";
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 it(`wait-for-value`, async () => {
+  vi.useFakeTimers();
   const q1 = new Flow.WaitForValue<string>();
 
   let readValue = ``;
@@ -13,12 +18,13 @@ it(`wait-for-value`, async () => {
     q1.add(`hello`);
   }, 200);
 
-  // Well before the add timer: reader is waiting, value not yet available
-  await Flow.sleep(120);
+  // Reader has started, but add timer has not fired: value not yet available
+  await vi.advanceTimersByTimeAsync(199);
   expect(q1.isUsed).toBe(false);
+  expect(readValue).toBe(``);
 
-  // Well after the add timer: reader has been resolved
-  await Flow.sleep(100);
+  // Add timer fires: reader is resolved
+  await vi.advanceTimersByTimeAsync(1);
   expect(q1.isUsed).toBe(true);
   expect(readValue).toBe(`hello`);
   clearTimeout(reader);

@@ -4,7 +4,6 @@ import { quadTree, Direction } from '../src/quad-tree.js';
 describe('quad-tree', () => {
   test('creates empty quad tree', () => {
     const tree = quadTree({ x: 0, y: 0, width: 100, height: 100 });
-    expect(tree).toBeDefined();
     expect(tree.getValue()).toHaveLength(0);
   });
 
@@ -31,7 +30,7 @@ describe('quad-tree', () => {
     expect(tree.getValue().length + getAllChildItems(tree)).toBe(3);
   });
 
-  test(' subdivides when max items exceeded', () => {
+  test('subdivides when max items exceeded', () => {
     const tree = quadTree({ x: 0, y: 0, width: 100, height: 100 }, [], { maxItems: 2, maxLevels: 4 });
     
     // Add more items than maxItems
@@ -41,19 +40,6 @@ describe('quad-tree', () => {
     
     // Should have children after subdivision
     expect(tree.getLengthChildren()).toBeGreaterThan(0);
-  });
-
-  test('direction returns child in direction', () => {
-    const tree = quadTree({ x: 0, y: 0, width: 100, height: 100 });
-    
-    // After subdivision
-    tree.add({ x: 10, y: 10 });
-    tree.add({ x: 20, y: 20 });
-    tree.add({ x: 30, y: 30 });
-    
-    const child = tree.direction(Direction.Nw);
-    // Depending on point locations, there might be a child in some direction
-    expect(child === undefined || child !== undefined).toBe(true);
   });
 
   test('children iterates over child nodes', () => {
@@ -83,14 +69,8 @@ describe('quad-tree', () => {
     tree.add({ x: 20, y: 20 });
     
     const children = [...tree.children()];
-    if (children.length > 0) {
-      expect(children[0].getParent()).toBe(tree);
-    }
-  });
-
-  test('supports custom maxItems and maxLevels', () => {
-    const tree = quadTree({ x: 0, y: 0, width: 100, height: 100 }, [], { maxItems: 10, maxLevels: 2 });
-    expect(tree).toBeDefined();
+    expect(children.length).toBeGreaterThan(0);
+    expect(children[0].getParent()).toBe(tree);
   });
 });
 

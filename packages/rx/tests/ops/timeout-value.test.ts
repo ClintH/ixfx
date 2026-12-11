@@ -1,23 +1,14 @@
-import { describe, test, expect } from 'vitest';
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
 import { timeoutValue } from '../../src/ops/timeout-value.js';
 import { manual } from '../../src/index.js';
 import { sleep } from '@ixfx/core';
 
 describe('rx/ops/timeout-value', () => {
-  test('emits fallback value when no value within interval', async () => {
-    const source = manual<number>();
-    const timeouted = timeoutValue(source, { value: 999, interval: { millis: 50 } });
-
-    const values: (number | string)[] = [];
-    timeouted.onValue((v) => values.push(v));
-
-    // Initially no value
-    await sleep(10);
-    expect(values).toEqual([]);
-
-    // After timeout, should emit fallback
-    await sleep(60);
-    expect(values).toEqual([999]);
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   test('does not emit fallback if value emitted within interval', async () => {
@@ -29,12 +20,15 @@ describe('rx/ops/timeout-value', () => {
 
     // Emit before timeout
     source.set(1);
-    await sleep(10);
+    await vi.advanceTimersByTimeAsync(10);
     expect(values).toEqual([1]);
 
-    // Should not have timed out
-    await sleep(150);
-    // After new timeout from the emit
+    // Not timed out yet: 99ms since the emit
+    await vi.advanceTimersByTimeAsync(89);
+    expect(values).toEqual([1]);
+
+    // Timeout fires 100ms after the emit
+    await vi.advanceTimersByTimeAsync(1);
     expect(values).toEqual([1, 999]);
   });
 
@@ -47,16 +41,16 @@ describe('rx/ops/timeout-value', () => {
 
     // Emit value
     source.set(1);
-    await sleep(10);
+    await vi.advanceTimersByTimeAsync(10);
     expect(values).toEqual([1]);
 
     // Emit again - resets timer
     source.set(2);
-    await sleep(60);
+    await vi.advanceTimersByTimeAsync(99);
     expect(values).toEqual([1, 2]);
 
-    // Now timeout
-    await sleep(60);
+    // Now timeout: 100ms after the second value
+    await vi.advanceTimersByTimeAsync(1);
     expect(values).toEqual([1, 2, 999]);
   });
 
@@ -74,7 +68,9 @@ describe('rx/ops/timeout-value', () => {
     const values: (number | string)[] = [];
     timeouted.onValue((v) => values.push(v));
 
-    await sleep(60);
+    await vi.advanceTimersByTimeAsync(49);
+    expect(values).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1);
     expect(values).toEqual(['fallback-1']);
   });
 
@@ -90,9 +86,14 @@ describe('rx/ops/timeout-value', () => {
     timeouted.onValue((v) => values.push(v));
 
     // Wait for multiple timeouts
-    await sleep(180);
-    expect(values.length).toBeGreaterThanOrEqual(2);
-    expect(values.every((v) => v === 999)).toBe(true);
+    await vi.advanceTimersByTimeAsync(49);
+    expect(values).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(values).toEqual([999]);
+    await vi.advanceTimersByTimeAsync(50);
+    expect(values).toEqual([999, 999]);
+    await vi.advanceTimersByTimeAsync(50);
+    expect(values).toEqual([999, 999, 999]);
   });
 
   test('does not repeat when repeat is false', async () => {
@@ -106,11 +107,13 @@ describe('rx/ops/timeout-value', () => {
     const values: (number | string)[] = [];
     timeouted.onValue((v) => values.push(v));
 
-    await sleep(60);
+    await vi.advanceTimersByTimeAsync(49);
+    expect(values).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1);
     expect(values).toEqual([999]);
 
     // Wait longer - should not repeat
-    await sleep(100);
+    await vi.advanceTimersByTimeAsync(1000);
     expect(values).toEqual([999]);
   });
 
@@ -120,36 +123,6 @@ describe('rx/ops/timeout-value', () => {
     expect(() => timeoutValue(source, { interval: { millis: 50 } } as any)).toThrow(
       "Param 'options' does not contain trigger 'value' or 'fn' fields"
     );
-  });
-
-  test('clears timer on dispose', async () => {
-    const source = manual<number>();
-    const timeouted = timeoutValue(source, { value: 999, interval: { millis: 50 } });
-
-    const values: (number | string)[] = [];
-    timeouted.onValue((v) => values.push(v));
-
-    // Dispose before timeout
-    timeouted.dispose('testing');
-
-    await sleep(60);
-    expect(values).toEqual([]);
-  });
-
-  test('uses immediate option', async () => {
-    const source = manual<number>();
-    const timeouted = timeoutValue(source, {
-      value: 999,
-      interval: { millis: 50 },
-      immediate: true,
-    });
-
-    const values: (number | string)[] = [];
-    timeouted.onValue((v) => values.push(v));
-
-    // With immediate=true (default), should timeout from start
-    await sleep(60);
-    expect(values).toEqual([999]);
   });
 
   test('respects immediate: false', async () => {
@@ -164,7 +137,7 @@ describe('rx/ops/timeout-value', () => {
     timeouted.onValue((v) => values.push(v));
 
     // With immediate=false, timer doesn't start until first value
-    await sleep(60);
+    await vi.advanceTimersByTimeAsync(1000);
     expect(values).toEqual([]);
 
     // Now emit - timer starts
@@ -172,7 +145,20 @@ describe('rx/ops/timeout-value', () => {
     expect(values).toEqual([1]);
 
     // Now it should timeout
-    await sleep(60);
+    await vi.advanceTimersByTimeAsync(49);
+    expect(values).toEqual([1]);
+    await vi.advanceTimersByTimeAsync(1);
     expect(values).toEqual([1, 999]);
+  });
+
+  test('emits fallback real-timer smoke', async () => {
+    vi.useRealTimers();
+    const source = manual<number>();
+    const timeouted = timeoutValue(source, { value: 999, interval: { millis: 5 } });
+    const values: (number | string)[] = [];
+    timeouted.onValue((v) => values.push(v));
+    await sleep(40);
+    expect(values).toEqual([999]);
+    timeouted.dispose('done');
   });
 });

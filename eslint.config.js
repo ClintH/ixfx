@@ -9,10 +9,6 @@ export default antfu({
     `coverage/`,
     `macros/`,
     `demos/`,
-    // Legacy pre-monorepo sources (root src/): not part of any package,
-    // not built or tested; PlotElement.js uses decorators and does not parse.
-    // Excluded pending a decision on deleting them.
-    `src/`,
   ],
   formatters: {
     css: true,

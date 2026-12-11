@@ -76,7 +76,7 @@ describe('el', () => {
       
       const wrapped = el('.target');
       
-      expect(wrapped.el()).toBeDefined();
+      expect(wrapped.el()).toBe(container.firstElementChild);
       expect(wrapped.els().length).toBe(1);
       
       document.body.removeChild(container);

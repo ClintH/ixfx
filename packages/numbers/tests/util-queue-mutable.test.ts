@@ -2,7 +2,7 @@
 import { test, expect } from 'vitest';
 import { BasicQueueMutable } from '../src/util/queue-mutable.js';
 
-test(`test`, () => {
+test(`basic queue operations`, () => {
   const q = new BasicQueueMutable<number>();
   expect(q.size).toBe(0);
   expect(q.data).toStrictEqual([]);

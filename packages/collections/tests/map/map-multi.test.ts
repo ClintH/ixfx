@@ -3,7 +3,6 @@ import { test, expect } from 'vitest';
 import * as MM from '../../src/map/map-multi-fns.js'
 import { isEqualValueDefault } from '@ixfx/core';
 
-
 test(`firstEntry`, () => {
   const map = new Map();
   map.set('hello', [ 'a', 'b', 'c' ]);
@@ -95,7 +94,6 @@ test(`equals-obj`, () => {
   expect(MM.equals(m1, m2, isEqualValueDefault)).toBeTruthy();
 
 });
-
 
 test(`firstEntryByValue`, () => {
   const map = createBasic();

@@ -119,7 +119,6 @@ describe('average', () => {
       // The weight function calculates weights: [1*(0+1), 2*(0.5+1), 3*(1+1)] = [1, 3, 6]
       // Then averageWeighted does: (1*1 + 2*3 + 3*6) / (1+3+6) = (1+6+18)/10 = 25/10 = 2.5
       const weigher = N.averageWeigher((relPos) => relPos + 1);
-      expect(typeof weigher).toBe('function');
       expect(weigher([1, 2, 3])).toBeCloseTo(2.5, 2);
     });
 

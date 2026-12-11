@@ -2,22 +2,6 @@ import { test, expect } from 'vitest';
 import { defaultComparer, type Comparer } from '@ixfx/core';
 import * as BST from '../../src/tree/binary-search-tree.js';
 
-test(`insert-single`, () => {
-  const root = BST.insert(BST.root(), 5);
-  expect(root.value).toBe(5);
-});
-
-test(`insert-multiple`, () => {
-  let root = BST.root<number>();
-  root = BST.insert(root, 5);
-  root = BST.insert(root, 3);
-  root = BST.insert(root, 7);
-  
-  expect(root.value).toBe(5);
-  expect(root.childrenStore[0]?.value).toBe(3);
-  expect(root.childrenStore[1]?.value).toBe(7);
-});
-
 test(`insert-duplicate-skips`, () => {
   let root = BST.root<number>();
   root = BST.insert(root, 5);
@@ -25,41 +9,6 @@ test(`insert-duplicate-skips`, () => {
   
   expect(root.value).toBe(5);
   expect(root.childrenStore.length).toBe(0);
-});
-
-test(`has-existing`, () => {
-  let root = BST.root<number>();
-  root = BST.insert(root, 5);
-  root = BST.insert(root, 3);
-  
-  expect(BST.has(root, 5)).toBe(true);
-  expect(BST.has(root, 3)).toBe(true);
-});
-
-test(`has-missing`, () => {
-  let root = BST.root<number>();
-  root = BST.insert(root, 5);
-  
-  expect(BST.has(root, 3)).toBe(false);
-  expect(BST.has(root, 99)).toBe(false);
-});
-
-test(`find-existing`, () => {
-  let root = BST.root<number>();
-  root = BST.insert(root, 5);
-  root = BST.insert(root, 3);
-  root = BST.insert(root, 7);
-  
-  const found = BST.find(root, 3);
-  expect(found?.value).toBe(3);
-});
-
-test(`find-missing`, () => {
-  let root = BST.root<number>();
-  root = BST.insert(root, 5);
-  
-  const found = BST.find(root, 99);
-  expect(found).toBeUndefined();
 });
 
 test(`min`, () => {
@@ -96,28 +45,6 @@ test(`max-empty-tree`, () => {
   expect(maxNode).toBeUndefined();
 });
 
-test(`in-order-sorted`, () => {
-  let root = BST.root<number>();
-  root = BST.insert(root, 5);
-  root = BST.insert(root, 3);
-  root = BST.insert(root, 7);
-  root = BST.insert(root, 1);
-  root = BST.insert(root, 4);
-  
-  const values = [...BST.inOrder(root)].map(n => n.value);
-  expect(values).toEqual([1, 3, 4, 5, 7]);
-});
-
-test(`values-in-order`, () => {
-  let root = BST.root<number>();
-  root = BST.insert(root, 5);
-  root = BST.insert(root, 3);
-  root = BST.insert(root, 7);
-  
-  const values = [...BST.valuesInOrder(root)];
-  expect(values).toEqual([3, 5, 7]);
-});
-
 test(`pre-order`, () => {
   let root = BST.root<number>();
   root = BST.insert(root, 5);
@@ -145,7 +72,6 @@ test(`remove-leaf`, () => {
   root = BST.insert(root, 7);
   
   const result = BST.remove(root, 3);
-  expect(result).toBeDefined();
   expect(BST.has(result!, 3)).toBe(false);
   expect(BST.has(result!, 5)).toBe(true);
   expect(BST.has(result!, 7)).toBe(true);
@@ -158,7 +84,6 @@ test(`remove-one-child-left`, () => {
   root = BST.insert(root, 1);
   
   const result = BST.remove(root, 3);
-  expect(result).toBeDefined();
   expect(BST.has(result!, 3)).toBe(false);
   expect(BST.has(result!, 1)).toBe(true);
 });
@@ -170,7 +95,6 @@ test(`remove-one-child-right`, () => {
   root = BST.insert(root, 10);
   
   const result = BST.remove(root, 7);
-  expect(result).toBeDefined();
   expect(BST.has(result!, 7)).toBe(false);
   expect(BST.has(result!, 10)).toBe(true);
 });
@@ -184,7 +108,6 @@ test(`remove-two-children`, () => {
   root = BST.insert(root, 8);
   
   const result = BST.remove(root, 7);
-  expect(result).toBeDefined();
   expect(BST.has(result!, 7)).toBe(false);
   expect(BST.has(result!, 5)).toBe(true);
   expect(BST.has(result!, 3)).toBe(true);
@@ -199,7 +122,6 @@ test(`remove-root`, () => {
   root = BST.insert(root, 7);
   
   const result = BST.remove(root, 5);
-  expect(result).toBeDefined();
   expect(BST.has(result!, 5)).toBe(false);
   expect(BST.has(result!, 3)).toBe(true);
   expect(BST.has(result!, 7)).toBe(true);
@@ -211,32 +133,6 @@ test(`remove-missing`, () => {
   
   const result = BST.remove(root, 99);
   expect(result).toBeUndefined();
-});
-
-test(`remove-empty-tree`, () => {
-  const root = BST.root<number>();
-  const result = BST.remove(root, 5);
-  expect(result).toBeUndefined();
-});
-
-test(`custom-comparer`, () => {
-  const stringComparer: Comparer<string> = (a, b) => {
-    if (a < b) return -1;
-    if (a > b) return 1;
-    return 0;
-  };
-  
-  let root = BST.root<string>();
-  root = BST.insert(root, `banana`, stringComparer);
-  root = BST.insert(root, `apple`, stringComparer);
-  root = BST.insert(root, `cherry`, stringComparer);
-  
-  expect(BST.has(root, `apple`, stringComparer)).toBe(true);
-  expect(BST.has(root, `banana`, stringComparer)).toBe(true);
-  expect(BST.has(root, `cherry`, stringComparer)).toBe(true);
-  
-  const values = [...BST.valuesInOrder(root)];
-  expect(values).toEqual([`apple`, `banana`, `cherry`]);
 });
 
 test(`from-array`, () => {

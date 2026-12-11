@@ -1,13 +1,24 @@
-import { describe, test, expect, vi } from 'vitest';
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
 import { throttle } from '../src/throttle.js';
 import { sleep } from '@ixfx/core';
 
 describe('flow/throttle', () => {
+  beforeEach(async () => {
+    vi.useFakeTimers();
+    // Fake performance.now() starts at 0, which would count as 'inside the first interval'
+    await vi.advanceTimersByTimeAsync(10_000);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   test('creates throttled function', () => {
-    const fn = () => {};
+    const fn = vi.fn();
     const throttled = throttle(fn, 100);
     
-    expect(typeof throttled).toBe('function');
+    expect(fn).not.toHaveBeenCalled();
+    expect(throttled).toBeInstanceOf(Function);
   });
 
   test('calls callback immediately on first invocation', async () => {
@@ -38,10 +49,16 @@ describe('flow/throttle', () => {
     await throttled();
     expect(fn).toHaveBeenCalledTimes(1);
     
-    // Wait for interval to pass
-    await sleep(60);
+    // Just before the interval ends: still throttled
+    await vi.advanceTimersByTimeAsync(49);
+    await throttled();
+    expect(fn).toHaveBeenCalledTimes(1);
+
+    // Interval reached exactly
+    await vi.advanceTimersByTimeAsync(1);
     await throttled();
     expect(fn).toHaveBeenCalledTimes(2);
+    expect(fn.mock.calls[1][0]).toBe(50);
   });
 
   test('passes arguments to callback', async () => {
@@ -71,7 +88,7 @@ describe('flow/throttle', () => {
     await throttled();
     expect(fn).toHaveBeenCalledTimes(1);
     
-    await sleep(60);
+    await vi.advanceTimersByTimeAsync(60);
     await throttled();
     expect(fn).toHaveBeenCalledTimes(2);
   });
@@ -84,7 +101,11 @@ describe('flow/throttle', () => {
     });
     const throttled = throttle(fn, 100);
     
-    await throttled();
+    const promise = throttled();
+    await vi.advanceTimersByTimeAsync(9);
+    expect(resolved).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    await promise;
     expect(resolved).toBe(true);
   });
 
@@ -112,12 +133,12 @@ describe('flow/throttle', () => {
     expect(fn).toHaveBeenCalledTimes(1);
     
     // Wait for interval
-    await sleep(60);
+    await vi.advanceTimersByTimeAsync(60);
     await throttled();
     expect(fn).toHaveBeenCalledTimes(2);
     
     // Wait for another interval
-    await sleep(60);
+    await vi.advanceTimersByTimeAsync(60);
     await throttled();
     expect(fn).toHaveBeenCalledTimes(3);
     
@@ -142,7 +163,7 @@ describe('flow/throttle', () => {
     expect(events).toEqual(['event1']);
     
     // After interval
-    await sleep(110);
+    await vi.advanceTimersByTimeAsync(110);
     await throttled('event4');
     expect(events).toEqual(['event1', 'event4']);
   });
@@ -155,7 +176,7 @@ describe('flow/throttle', () => {
     expect(fn).toHaveBeenCalledTimes(1);
     
     // Wait for interval
-    await sleep(60);
+    await vi.advanceTimersByTimeAsync(60);
     await throttled();
     expect(fn).toHaveBeenCalledTimes(2);
     
@@ -164,7 +185,7 @@ describe('flow/throttle', () => {
     expect(fn).toHaveBeenCalledTimes(2);
     
     // Wait for another interval
-    await sleep(60);
+    await vi.advanceTimersByTimeAsync(60);
     await throttled();
     expect(fn).toHaveBeenCalledTimes(3);
   });

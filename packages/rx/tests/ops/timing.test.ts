@@ -1,55 +1,82 @@
-import { test, expect, describe } from 'vitest';
+import { test, expect, describe, vi, beforeEach, afterEach } from 'vitest';
 import { debounce } from '../../src/ops/debounce.js';
 import { throttle } from '../../src/ops/throttle.js';
 import { elapsed } from '../../src/ops/elapsed.js';
 import { manual } from '../../src/index.js';
-import { sleep } from '@ixfx/core';
 
 describe('rx/ops timing', () => {
-  describe('debounce', () => {
-    test('creates debounced operator', () => {
-      const op = debounce({ elapsed: 50 });
-      expect(typeof op).toBe('function');
-    });
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
-    test('debounced operator accepts reactive source', () => {
-      const op = debounce({ elapsed: 50 });
+  describe('debounce', () => {
+    test('operator emits only the last value after quiet period', async () => {
       const source = manual<number>();
-      const debounced = op(source);
-      expect(debounced).toBeDefined();
+      const values: number[] = [];
+      debounce<number>({ elapsed: 50 })(source).onValue(v => values.push(v));
+
+      source.set(1);
+      source.set(2);
+      await vi.advanceTimersByTimeAsync(49);
+      expect(values).toEqual([]);
+      await vi.advanceTimersByTimeAsync(10);
+      expect(values).toEqual([2]);
     });
   });
 
   describe('throttle', () => {
-    test('throttles values', async () => {
+    test('drops values within the interval since creation', async () => {
       const source = manual<number>();
       const throttled = throttle(source, { elapsed: 50 });
-      
+
       const values: number[] = [];
       throttled.onValue(v => values.push(v));
-      
-      // First value should pass through immediately
+
+      // Throttle measures from creation, so an early value is dropped
       source.set(1);
-      await sleep(5);
-      // Value might not be received yet due to timing
-      expect(values.length).toBeGreaterThanOrEqual(0);
+      await vi.advanceTimersByTimeAsync(49);
+      source.set(2);
+      expect(values).toEqual([]);
+    });
+
+    test('passes value once interval has elapsed', async () => {
+      const source = manual<number>();
+      const throttled = throttle(source, { elapsed: 50 });
+
+      const values: number[] = [];
+      throttled.onValue(v => values.push(v));
+
+      await vi.advanceTimersByTimeAsync(51);
+      source.set(1);
+      expect(values).toEqual([1]);
     });
 
     test('filters rapid values', async () => {
       const source = manual<number>();
       const throttled = throttle(source, { elapsed: 200 });
-      
+
       const values: number[] = [];
       throttled.onValue(v => values.push(v));
-      
-      // Set multiple values quickly
+
+      await vi.advanceTimersByTimeAsync(201);
+      // Set multiple values at the same instant: only the first passes
       source.set(1);
       source.set(2);
       source.set(3);
-      await sleep(10);
-      
-      // Should only have received the first value due to throttling
-      expect(values.length).toBeLessThanOrEqual(2);
+      expect(values).toEqual([1]);
+
+      // Still within interval of last fire
+      await vi.advanceTimersByTimeAsync(200);
+      source.set(4);
+      expect(values).toEqual([1]);
+
+      // Interval exceeded
+      await vi.advanceTimersByTimeAsync(1);
+      source.set(5);
+      expect(values).toEqual([1, 5]);
     });
   });
 
@@ -57,38 +84,35 @@ describe('rx/ops timing', () => {
     test('emits elapsed time', async () => {
       const source = manual<number>();
       const elapsedRx = elapsed(source);
-      
+
       const values: number[] = [];
       elapsedRx.onValue(v => values.push(v));
-      
+
       // First value emits 0
       source.set(1);
-      await sleep(10);
-      
+      await vi.advanceTimersByTimeAsync(10);
+
       // Second value emits elapsed time
       source.set(2);
-      await sleep(10);
-      
-      expect(values.length).toBeGreaterThanOrEqual(1);
-      expect(values[0]).toBe(0); // First value should be 0
+      await vi.advanceTimersByTimeAsync(10);
+
+      expect(values).toEqual([0, 10]);
     });
 
     test('measures time between values', async () => {
       const source = manual<number>();
       const elapsedRx = elapsed(source);
-      
+
       const values: number[] = [];
       elapsedRx.onValue(v => values.push(v));
-      
+
       source.set(1);
-      await sleep(50);
+      await vi.advanceTimersByTimeAsync(50);
       source.set(2);
-      await sleep(10);
-      
-      // Second value should be >= 50ms
-      if (values.length >= 2) {
-        expect(values[1]).toBeGreaterThanOrEqual(40); // Allow some tolerance
-      }
+      await vi.advanceTimersByTimeAsync(10);
+      source.set(3);
+
+      expect(values).toEqual([0, 50, 10]);
     });
   });
 });

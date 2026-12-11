@@ -52,44 +52,6 @@ describe('rx/ops/annotate', () => {
         { value: 3, annotation: 6 },
       ]);
     });
-
-    test('handles empty arrays', async () => {
-      const source: number[] = [];
-      const annotated = annotate(source, (v) => v * 2);
-
-      const values = await toArray(annotated);
-      expect(values).toEqual([]);
-    });
-
-    test('annotator receives each value', () => {
-      const source = manual<number>();
-      const received: number[] = [];
-
-      const annotated = annotate(source, (v) => {
-        received.push(v);
-        return v * 2;
-      });
-      annotated.onValue(() => {});
-
-      source.set(1);
-      source.set(2);
-      source.set(3);
-
-      expect(received).toEqual([1, 2, 3]);
-    });
-
-    test('preserves original value reference', () => {
-      const source = manual<{ id: number }>();
-      const values: Array<{ value: { id: number }; annotation: number }> = [];
-
-      const originalObj = { id: 1 };
-      const annotated = annotate(source, (v) => v.id);
-      annotated.onValue((v) => values.push(v));
-
-      source.set(originalObj);
-
-      expect(values[0].value).toBe(originalObj);
-    });
   });
 
   describe('annotateWithOp', () => {

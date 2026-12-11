@@ -1,6 +1,5 @@
 import { test, expect, vi } from 'vitest';
 import { mutable } from '../src/set/index.js';
-import { sleep } from '@ixfx/core';
 
 test(`mutableValueSet`, () => {
   const barry = { name: `Barry`, city: `London` };
@@ -46,16 +45,6 @@ test(`mutableValueSet`, () => {
   expect(set2.delete(sallyMoreProperties)).toBe(true);
 });
 
-test('mutableSet add event', () => {
-  // Test events
-  const set = mutable<string>();
-  const addFunction = vi.fn();
-
-  set.addEventListener(`add`, addFunction);
-  set.add(`a`, `b`, `c`, `d`, `e`, `f`);
-  expect(addFunction).toBeCalledTimes(6);
-});
-
 test('mutableSet delete event', () => {
   const set = mutable<string>();
   set.add(`a`, `b`, `c`, `d`, `e`, `f`);
@@ -69,12 +58,12 @@ test('mutableSet delete event', () => {
   expect(deleteFn).toBeCalledTimes(2);
 });
 
-test('mutableSet clear event', async () => {
+test('mutableSet clear event', () => {
   const set = mutable<string>();
   const callbackFunction = vi.fn();
   set.addEventListener(`clear`, callbackFunction);
   set.add(`a`, `b`, `c`, `d`, `e`, `f`);
   set.clear();
-  await sleep(100);
+  // Event is dispatched synchronously, no waiting required
   expect(callbackFunction).toBeCalledTimes(1);
 });

@@ -102,7 +102,7 @@ describe('Links', () => {
       const link = Links.duration<number>({ millis: 50 });
       const gen = link([1, 2, 3]);
       const result = await asyncIterableToArray(gen);
-      expect(result.length).toBeGreaterThanOrEqual(0);
+      expect(result).toEqual([1, 2, 3]);
     });
 
     test('has _name property', () => {
@@ -163,13 +163,15 @@ describe('Links', () => {
         yield 3;
       }
       const result = await asyncIterableToArray(link(slowInput()));
-      expect(result.length).toBeGreaterThanOrEqual(1);
+      // First value is within the window and dropped; later ones pass
+      expect(result).toEqual([2, 3]);
     });
 
     test('accepts interval object', async () => {
       const link = Links.debounce<number>({ millis: 25 });
       const result = await asyncIterableToArray(link([1, 2, 3]));
-      expect(result.length).toBeGreaterThanOrEqual(0);
+      // Values arriving within the rate window (measured from start) are dropped
+      expect(result).toEqual([]);
     });
 
     test('has _name property', () => {

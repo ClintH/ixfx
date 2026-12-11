@@ -10,7 +10,7 @@ describe('waypoint/fromPoints', () => {
       { x: 20, y: 20 }
     ];
     const waypoints = fromPoints(points);
-    expect(typeof waypoints).toBe('function');
+    expect(waypoints({ x: 5, y: 5 }).length).toBeGreaterThan(0);
   });
 
   test('handles empty points array', () => {
@@ -22,7 +22,7 @@ describe('waypoint/fromPoints', () => {
   test('handles single point', () => {
     const points = [{ x: 0, y: 0 }];
     const waypoints = fromPoints(points);
-    expect(typeof waypoints).toBe('function');
+    expect(waypoints({ x: 1, y: 1 })).toHaveLength(0);
   });
 });
 
@@ -33,7 +33,7 @@ describe('waypoint/init', () => {
       toPath(lineFromPoints({ x: 0, y: 10 }, { x: 10, y: 10 }))
     ];
     const waypoints = init(paths);
-    expect(typeof waypoints).toBe('function');
+    expect(waypoints({ x: 5, y: 0.05 }).length).toBeGreaterThan(0);
   });
 
   test('finds nearest path for point', () => {
@@ -45,9 +45,9 @@ describe('waypoint/init', () => {
     const results = waypoints({ x: 5, y: 1 });
     
     expect(results.length).toBeGreaterThan(0);
-    expect(results[0].path).toBeDefined();
-    expect(results[0].nearest).toBeDefined();
-    expect(results[0].distance).toBeGreaterThanOrEqual(0);
+    expect(results[0].nearest.x).toBeCloseTo(5, 5);
+    expect(results[0].nearest.y).toBeCloseTo(0, 5);
+    expect(results[0].distance).toBeCloseTo(1, 5);
   });
 
   test('respects maxDistanceFromLine option', () => {
@@ -57,12 +57,6 @@ describe('waypoint/init', () => {
     const waypoints = init(paths, { maxDistanceFromLine: 0.5 });
     const results = waypoints({ x: 100, y: 100 }); // Far away point
     
-    expect(results).toHaveLength(0);
-  });
-
-  test('returns empty for empty paths', () => {
-    const waypoints = init([]);
-    const results = waypoints({ x: 5, y: 5 });
     expect(results).toHaveLength(0);
   });
 

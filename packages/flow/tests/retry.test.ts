@@ -1,8 +1,9 @@
-import { test, expect, assert } from 'vitest';
+import { test, expect, assert, vi, afterEach } from 'vitest';
 import { retryFunction, backoffGenerator } from '../src/index.js';
-import { isApprox } from '@ixfx/numbers';
-import { sleep } from '@ixfx/core';
-import * as Elapsed from "@ixfx/core/elapsed";
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 test('backoffGenerator', async () => {
   // Use 1 as value, 1.1 as power
@@ -46,7 +47,10 @@ test('basic', async () => {
     if (timesInvoked === expectedCount) return { name: 'Sue' };
   };
 
-  const result = await retryFunction(fn, { limitAttempts: expectedCount * 2, startAt: 100 });
+  vi.useFakeTimers();
+  const pending = retryFunction(fn, { limitAttempts: expectedCount * 2, startAt: 100 });
+  await vi.runAllTimersAsync();
+  const result = await pending;
   expect(timesInvoked).toBe(expectedCount);
   expect(result.attempts).toBe(expectedCount);
   expect(result.success).toBe(true);
@@ -64,11 +68,15 @@ test('count', async () => {
   const fn = async () => {
     timesInvoked++;
   };
-  const result = await retryFunction(fn, { limitAttempts: expectedCount, startAt: 100 });
+  vi.useFakeTimers();
+  const pending = retryFunction(fn, { limitAttempts: expectedCount, startAt: 100 });
+  await vi.runAllTimersAsync();
+  const result = await pending;
   expect(timesInvoked).toBe(expectedCount);
   expect(result.attempts).toBe(expectedCount);
   expect(result.success).toBe(false);
-  expect(result.elapsed < 3500).toBe(true);
+  // Sleeps between attempts: 100ms, then ~258.5ms (timer-rounded); none after the final attempt
+  expect(result.elapsed).toBe(358);
   expect(result.value === undefined).toBe(true);
 
   // Test parameter sanitising
@@ -94,11 +102,14 @@ test('abort', async () => {
       abortController.abort('Test abort');
     }
   };
-  const result = await retryFunction(fn, {
+  vi.useFakeTimers();
+  const pending = retryFunction(fn, {
     limitAttempts: 15,
     abort: abortController.signal,
     startAt: 1,
   });
+  await vi.runAllTimersAsync();
+  const result = await pending;
 
   expect(result.attempts).toBe(abortAfter);
   expect(result.success).toBe(false);
@@ -110,19 +121,21 @@ test('abort', async () => {
  * Tests that predelay opt is honoured
  */
 test('predelay', async () => {
-  let firstInvoke = true;
-  const elapsed = Elapsed.elapsedSince();
+  vi.useFakeTimers();
+  let invokedAt: number | undefined;
+  const startedAt = performance.now();
   const predelayMs = 200;
   const fn = async () => {
-    if (firstInvoke) {
-      // Test that predelayMs has elapsed
-      const elapsedValue = elapsed();
-      expect(isApprox(0.06, predelayMs, elapsedValue)).toBe(true);
-      firstInvoke = true;
-    }
+    // Record when fn first runs, to test that predelayMs has elapsed
+    invokedAt ??= performance.now();
   };
   // @ts-expect-error
-  const r = await retryFunction(fn, { limitAttempts: 3, startAt: 1, predelayMs, taskValueFallback: 5 });
+  const pending = retryFunction(fn, { limitAttempts: 3, startAt: 1, predelayMs, taskValueFallback: 5 });
+  await vi.advanceTimersByTimeAsync(predelayMs - 1);
+  expect(invokedAt).toBeUndefined();
+  await vi.runAllTimersAsync();
+  const r = await pending;
+  expect(invokedAt! - startedAt).toBe(predelayMs);
 
   // 'fn' above never returns a value, so we'd expect a fail result
   expect(r.success).toBe(false);
@@ -131,8 +144,8 @@ test('predelay', async () => {
 /**
  * Tests aborting during predelay and fallback value
  */
-test('predelay-abort', async done => {
-  const firstInvoke = true;
+test('predelay-abort', async () => {
+  vi.useFakeTimers();
   const predelayMs = 5000;
   const abort = new AbortController();
   const fn = async () => {
@@ -144,9 +157,20 @@ test('predelay-abort', async done => {
     abort.abort(`test`);
   }, 200);
   // @ts-expect-error
-  const r = await retryFunction<string>(fn, { count: 3, startAt: 1, taskValueFallback: `hello`, predelayMs, abort: abort.signal });
-
-  await sleep(200);
+  const pending = retryFunction<string>(fn, { count: 3, startAt: 1, taskValueFallback: `hello`, predelayMs, abort: abort.signal });
+  await vi.advanceTimersByTimeAsync(200);
+  const r = await pending;
   expect(r.success).toBe(false);
   expect(r.value).toBe(`hello`);
+});
+
+test('basic real-timer smoke', async () => {
+  let timesInvoked = 0;
+  const fn = async () => {
+    timesInvoked++;
+    if (timesInvoked === 2) return `ok`;
+  };
+  const result = await retryFunction(fn, { limitAttempts: 3, startAt: 5 });
+  expect(result.success).toBe(true);
+  expect(result.value).toBe(`ok`);
 });

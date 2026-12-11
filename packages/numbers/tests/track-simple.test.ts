@@ -2,7 +2,7 @@
 import { test, expect } from 'vitest';
 import { trackSimple } from '../src/track-simple.js';
 
-test(`test`, () => {
+test(`new tracker starts empty`, () => {
   const t = trackSimple();
   expect(t.count).toBe(0);
   expect(t.total).toBe(0);

@@ -11,7 +11,6 @@ describe(`TrackedValueMap`, () => {
       );
       
       const result = map.seen(`key1`, 10);
-      expect(result).toBeDefined();
       expect(result.total).toBe(10);
     });
 
@@ -45,7 +44,6 @@ describe(`TrackedValueMap`, () => {
       map.seen(`test`, 42);
       const tracker = map.get(`test`);
       
-      expect(tracker).toBeDefined();
       expect((tracker as unknown as { last: number }).last).toBe(42);
     });
 
@@ -72,12 +70,15 @@ describe(`TrackedValueMap`, () => {
       expect(map.size).toBe(0);
     });
 
-    test(`deleting non-existent id is safe`, () => {
+    test(`deleting non-existent id leaves map unchanged and does not throw`, () => {
       const map = new TrackedValueMap<number, NumberTracker, NumberTrackerResults>(
         (id, start) => new NumberTracker({ id })
       );
-      
+      map.seen(`a`, 1);
+
       expect(() => map.delete(`missing`)).not.toThrow();
+      expect(map.size).toBe(1);
+      expect(map.has(`a`)).toBe(true);
     });
   });
 

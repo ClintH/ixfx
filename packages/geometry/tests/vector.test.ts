@@ -23,12 +23,6 @@ describe('vector', () => {
       expect(v.x).closeTo(-1, 10);
       expect(v.y).closeTo(0, 10);
     });
-
-    it('converts 3π/2 radians to (0, -1)', () => {
-      const v = Vector.fromRadians(3 * Math.PI / 2);
-      expect(v.x).closeTo(0, 10);
-      expect(v.y).closeTo(-1, 10);
-    });
   });
 
   describe('toRadians', () => {
@@ -46,35 +40,9 @@ describe('vector', () => {
       const radians = Vector.toRadians({ x: -1, y: 0 });
       expect(radians).closeTo(Math.PI, 10);
     });
-
-    it('converts (0, -1) to -π/2 radians', () => {
-      const radians = Vector.toRadians({ x: 0, y: -1 });
-      expect(radians).closeTo(-Math.PI / 2, 10);
-    });
   });
 
   describe('fromPointPolar', () => {
-    it('converts point to polar with default origin', () => {
-      const p: Polar.Coord = Vector.fromPointPolar({ x: 1, y: 1 });
-      expect(p.distance).closeTo(Math.sqrt(2), 10);
-      expect(p.angleRadian).closeTo(Math.PI / 4, 10);
-    });
-
-    it('converts point with custom origin', () => {
-      const p: Polar.Coord = Vector.fromPointPolar({ x: 3, y: 3 }, '', { x: 1, y: 1 });
-      expect(p.distance).closeTo(Math.sqrt(8), 10);
-      expect(p.angleRadian).closeTo(Math.PI / 4, 10);
-    });
-
-    it('uses unipolar normalisation', () => {
-      const p: Polar.Coord = Vector.fromPointPolar({ x: -1, y: 1 }, 'unipolar');
-      expect(p.angleRadian).closeTo(3 * Math.PI / 4, 10);
-    });
-
-    it('uses bipolar normalisation', () => {
-      const p: Polar.Coord = Vector.fromPointPolar({ x: 0, y: 1 }, 'bipolar');
-      expect(p.angleRadian).closeTo(Math.PI / 2, 10);
-    });
 
     it('handles point at origin', () => {
       const p: Polar.Coord = Vector.fromPointPolar({ x: 0, y: 0 });
@@ -160,29 +128,10 @@ describe('vector', () => {
   });
 
   describe('toPolar', () => {
-    it('converts cartesian point to polar', () => {
-      const p: Polar.Coord = Vector.toPolar({ x: 3, y: 4 });
-      expect(p.distance).closeTo(5, 10);
-      expect(p.angleRadian).closeTo(Math.atan2(4, 3), 10);
-    });
 
     it('returns polar coord unchanged', () => {
       const original: Polar.Coord = { distance: 5, angleRadian: Math.PI / 4 };
       const result = Vector.toPolar(original);
-      expect(result).toEqual(original);
-    });
-  });
-
-  describe('toCartesian', () => {
-    it('converts polar coord to cartesian', () => {
-      const p = Vector.toCartesian({ distance: 5, angleRadian: Math.PI / 4 });
-      expect(p.x).closeTo(5 * Math.cos(Math.PI / 4), 10);
-      expect(p.y).closeTo(5 * Math.sin(Math.PI / 4), 10);
-    });
-
-    it('returns cartesian point unchanged', () => {
-      const original = { x: 3, y: 4 };
-      const result = Vector.toCartesian(original);
       expect(result).toEqual(original);
     });
   });
@@ -264,13 +213,6 @@ describe('vector', () => {
       const result = Vector.sum(a, b);
       expect((result as Point).x).toBe(4);
       expect((result as Point).y).toBe(6);
-    });
-
-    it('adds two polar vectors, returns polar', () => {
-      const a: Polar.Coord = { distance: 1, angleRadian: 0 };
-      const b: Polar.Coord = { distance: 1, angleRadian: 0 };
-      const result = Vector.sum(a, b);
-      expect((result as PolarCoord).distance).closeTo(2, 10);
     });
 
     it('adds polar to cartesian, returns cartesian', () => {

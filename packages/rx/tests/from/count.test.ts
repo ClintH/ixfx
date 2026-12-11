@@ -1,63 +1,58 @@
-import { describe, test, expect } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { count } from '../../src/from/count.js';
 import { toArray } from '../../src/to-array.js';
+import type { Reactive } from '../../src/types.js';
+
+/**
+ * Reads all values from a reactive, driving fake timers until it completes
+ */
+async function collect<V>(rx: Reactive<V>) {
+  const pending = toArray(rx);
+  await vi.runAllTimersAsync();
+  return pending;
+}
 
 describe('rx/from/count', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   test('emits incrementing numbers starting from 0', async () => {
     const rx = count({ interval: 1, amount: 5 });
-    const values = await toArray(rx);
+    const values = await collect(rx);
     expect(values).toEqual([0, 1, 2, 3, 4]);
   });
 
   test('respects limit option', async () => {
     const rx = count({ interval: 1, amount: 3 });
-    const values = await toArray(rx);
+    const values = await collect(rx);
     expect(values).toEqual([0, 1, 2]);
-  });
-
-  test('respects offset option', async () => {
-    const rx = count({ interval: 1, amount: 3, offset: 10 });
-    const values = await toArray(rx);
-    expect(values).toEqual([10, 11, 12]);
-  });
-
-  test('counts down when offset is greater than limit', async () => {
-    const rx = count({ interval: 1, amount: 3, offset: 5 });
-    const values = await toArray(rx);
-    expect(values).toEqual([5, 6, 7]);
-  });
-
-  test('respects interval option', async () => {
-    const rx = count({ interval: 10, amount: 3 });
-    const start = Date.now();
-    const values = await toArray(rx);
-    const elapsed = Date.now() - start;
-    expect(values).toEqual([0, 1, 2]);
-    expect(elapsed).toBeGreaterThanOrEqual(20);
-  });
-
-  test('respects amount option', async () => {
-    const rx = count({ interval: 1, amount: 10 });
-    const values = await toArray(rx);
-    expect(values).toHaveLength(10);
-    expect(values[0]).toBe(0);
-    expect(values[9]).toBe(9);
   });
 
   test('stops when signal is aborted', async () => {
     const ac = new AbortController();
     const rx = count({ interval: 5, amount: 100, signal: ac.signal });
 
-    setTimeout(() => ac.abort('test'), 10);
+    const values: number[] = [];
+    rx.onValue(v => values.push(v));
 
-    const values = await toArray(rx);
-    expect(values.length).toBeLessThan(100);
+    await vi.advanceTimersByTimeAsync(10);
+    ac.abort('test');
+    expect(values).toEqual([0, 1]);
+
+    // Next tick notices the abort, disposes and emits nothing more
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(values).toEqual([0, 1]);
+    expect(rx.isDisposed()).toBe(true);
   });
 
   test('isDisposed after completing', async () => {
     const rx = count({ interval: 1, amount: 3 });
     expect(rx.isDisposed()).toBe(false);
-    await toArray(rx);
+    await collect(rx);
     expect(rx.isDisposed()).toBe(true);
   });
 
@@ -65,39 +60,40 @@ describe('rx/from/count', () => {
     const rx = count({ interval: 1, amount: 3, lazy: 'initial' });
     expect(rx.isDisposed()).toBe(false);
 
-    const start = Date.now();
-    await toArray(rx);
-    const elapsed = Date.now() - start;
+    // Nothing is counted until there is a subscriber
+    await vi.advanceTimersByTimeAsync(1000);
 
-    expect(elapsed).toBeGreaterThanOrEqual(2);
+    const values: number[] = [];
+    rx.onValue(v => values.push(v));
+    await vi.advanceTimersByTimeAsync(1);
+    expect(values).toEqual([0]);
+    await vi.advanceTimersByTimeAsync(2);
+    expect(values).toEqual([0, 1, 2]);
+    expect(rx.isDisposed()).toBe(true);
   });
 
   test('lazy very option stops when no subscribers', async () => {
-    const rx = count({ interval: 1, amount: 100, lazy: 'very' });
-    const values: number[] = [];
+    const rx = count({ interval: 10, amount: 100, lazy: 'very' });
 
+    // Does not start until subscribed
+    await vi.advanceTimersByTimeAsync(100);
+
+    const values: number[] = [];
     const unsub = rx.onValue(v => values.push(v));
-    await new Promise(r => setTimeout(r, 5));
+    await vi.advanceTimersByTimeAsync(35);
+    expect(values).toEqual([0, 1, 2]);
+
+    // No subscribers: counting stops
     unsub();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(values).toEqual([0, 1, 2]);
+    expect(vi.getTimerCount()).toBe(0);
 
-    const afterUnsub: number[] = [];
-    rx.onValue(v => afterUnsub.push(v));
-
-    expect(values.length).toBeLessThan(5);
-  });
-
-  test('dispose stops counting', async () => {
-    const rx = count({ interval: 1, amount: 100 });
-    const values: number[] = [];
-
-    rx.onValue(v => values.push(v));
-
-    await new Promise(r => setTimeout(r, 3));
-    rx.dispose('test');
-
-    const countBeforeDispose = values.length;
-    await new Promise(r => setTimeout(r, 3));
-
-    expect(values.length).toBe(countBeforeDispose);
+    // A new subscriber restarts the timer. Counter state is retained
+    const afterResubscribe: number[] = [];
+    rx.onValue(v => afterResubscribe.push(v));
+    await vi.advanceTimersByTimeAsync(25);
+    expect(afterResubscribe).toEqual([3, 4]);
+    expect(values).toEqual([0, 1, 2]);
   });
 });

@@ -1,5 +1,5 @@
 /* eslint-disable unicorn/prevent-abbreviations */
-import { test, expect, describe } from 'vitest';
+import { test, expect, describe, vi, beforeEach, afterEach } from 'vitest';
 import * as Modulation from '../../src/index.js';
 import * as Flow from '@ixfx/flow';
 import { round } from "@ixfx/numbers";
@@ -81,29 +81,42 @@ describe('elapsed', () => {
     expect(round(1, s6())).toBe(0.1); // 1500 - 950 = 550ms, wraps to 50ms = 0.1
   });
 
-  test('integration with real timer - loose tolerance', async () => {
-    // This test uses actual time but with relaxed expectations
-    const s7 = Modulation.Sources.elapsed(500);
-    
-    // Initial value should be near 0
-    const v1 = s7();
-    expect(v1).toBeGreaterThanOrEqual(0);
-    expect(v1).toBeLessThan(0.2);
-    
-    // Wait for ~100ms
-    await Flow.sleep(100);
-    const v2 = s7();
-    expect(v2).toBeGreaterThan(0.1);
-    expect(v2).toBeLessThan(0.4);
-    
-    // Wait for ~400ms more (total ~500ms)
-    // Due to timing precision, we might be just before or just after the wrap point
-    // Either near 1 (0.8-0.99) or near 0 (0.0-0.2) are both acceptable
-    await Flow.sleep(400);
-    const v3 = s7();
-    expect(v3).toBeGreaterThanOrEqual(0);
-    expect(v3).toBeLessThan(1.0);
-    // Value should be either near end of cycle (0.8+) or near start (0.2-)
-    expect(v3 > 0.8 || v3 < 0.3).toBe(true);
+  describe('with fake timers', () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    test('default time source follows the clock', async () => {
+      const s7 = Modulation.Sources.elapsed(500);
+
+      expect(s7()).toBe(0);
+
+      await vi.advanceTimersByTimeAsync(100);
+      expect(round(2, s7())).toBe(0.2);
+
+      await vi.advanceTimersByTimeAsync(399);
+      expect(round(3, s7())).toBe(0.998);
+
+      // Cycle completes at 500ms and wraps to 0
+      await vi.advanceTimersByTimeAsync(1);
+      expect(s7()).toBe(0);
+
+      await vi.advanceTimersByTimeAsync(250);
+      expect(s7()).toBe(0.5);
+    });
+  });
+
+  test('default time source real-timer smoke', async () => {
+    const s8 = Modulation.Sources.elapsed(500);
+    expect(s8()).toBeLessThan(0.1);
+
+    await Flow.sleep(20);
+    const v = s8();
+    // 20ms of 500ms is 0.04. Generous tolerance for slow machines
+    expect(v).toBeGreaterThan(0);
+    expect(v).toBeLessThan(0.5);
   });
 });

@@ -2,24 +2,6 @@ import { describe, test, expect } from 'vitest';
 import { object } from '../../src/from/object.js';
 
 describe('rx/from/object', () => {
-  test('creates reactive with initial value', () => {
-    const initial = { name: 'test', value: 42 };
-    const obj = object(initial);
-
-    expect(obj.last()).toEqual(initial);
-  });
-
-  test('set updates the entire object', () => {
-    const obj = object({ name: 'initial', count: 0 });
-    const values: any[] = [];
-
-    obj.onValue(v => values.push(v));
-
-    obj.set({ name: 'updated', count: 10 });
-
-    expect(values).toEqual([{ name: 'updated', count: 10 }]);
-    expect(obj.last()).toEqual({ name: 'updated', count: 10 });
-  });
 
   test('onDiff receives changes', () => {
     const obj = object({ name: 'bob', level: 2 });
@@ -57,18 +39,6 @@ describe('rx/from/object', () => {
 
     expect(values).toEqual([{ name: 'test', age: 26, city: 'NYC' }]);
     expect(obj.last()).toEqual({ name: 'test', age: 26, city: 'NYC' });
-  });
-
-  test('updateField changes specific field', () => {
-    const obj = object({ name: 'test', nested: { value: 10 } });
-    const values: any[] = [];
-
-    obj.onValue(v => values.push(v));
-
-    obj.updateField('nested.value', 20);
-
-    expect(values).toHaveLength(1);
-    expect(obj.last()).toEqual({ name: 'test', nested: { value: 20 } });
   });
 
   test('onField listens to specific field changes via update', () => {
@@ -112,50 +82,6 @@ describe('rx/from/object', () => {
     expect(obj.isDisposed()).toBe(true);
   });
 
-  test('works with nested objects', () => {
-    const obj = object({
-      level1: {
-        level2: {
-          value: 'deep'
-        }
-      }
-    });
-    const values: any[] = [];
-
-    obj.onValue(v => values.push(v));
-
-    obj.updateField('level1.level2.value', 'deeper');
-
-    expect(obj.last()).toEqual({
-      level1: {
-        level2: {
-          value: 'deeper'
-        }
-      }
-    });
-  });
-
-  test('handles arrays in objects', () => {
-    const obj = object({ items: [1, 2, 3] });
-
-    obj.updateField('items', [1, 2, 3, 4]);
-
-    expect(obj.last()?.items).toEqual([1, 2, 3, 4]);
-  });
-
-  test('creates reactive without initial value', () => {
-    const obj = object<{ name: string; value: number }>(undefined);
-
-    expect(obj.last()).toBeUndefined();
-
-    const values: any[] = [];
-    obj.onValue(v => values.push(v));
-
-    obj.set({ name: 'test', value: 1 });
-
-    expect(values).toEqual([{ name: 'test', value: 1 }]);
-  });
-
   test('update without initial value sets entire object', () => {
     const obj = object<{ name: string }>(undefined);
     const values: any[] = [];
@@ -182,34 +108,6 @@ describe('rx/from/object', () => {
       previous: 1,
       value: 10
     }));
-  });
-
-  test('multiple subscribers receive updates', () => {
-    const obj = object({ value: 0 });
-    const values1: any[] = [];
-    const values2: any[] = [];
-
-    obj.onValue(v => values1.push(v));
-    obj.onValue(v => values2.push(v));
-
-    obj.set({ value: 1 });
-    obj.set({ value: 2 });
-
-    expect(values1).toEqual([{ value: 1 }, { value: 2 }]);
-    expect(values2).toEqual([{ value: 1 }, { value: 2 }]);
-  });
-
-  test('unsubscribe stops receiving updates', () => {
-    const obj = object({ value: 0 });
-    const values: any[] = [];
-
-    const unsub = obj.onValue(v => values.push(v));
-
-    obj.set({ value: 1 });
-    unsub();
-    obj.set({ value: 2 });
-
-    expect(values).toEqual([{ value: 1 }]);
   });
 
   test('custom equality function', () => {

@@ -9,12 +9,12 @@ describe('flow/dispatch-list', () => {
 
   test('adds handler and returns id', () => {
     const list = new DispatchList<string>();
-    const id = list.add((value) => {
-      console.log(value);
-    });
+    const id = list.add(() => {});
     
-    expect(typeof id).toBe('string');
+    expect(id).toBeTruthy();
     expect(list.isEmpty()).toBe(false);
+    list.remove(id);
+    expect(list.isEmpty()).toBe(true);
   });
 
   test('notifies all handlers', () => {

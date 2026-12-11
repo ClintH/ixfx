@@ -35,9 +35,8 @@ describe('css', () => {
       expect(el2.classList.contains('highlight')).toBe(true);
     });
 
-    test('does nothing for empty selector', () => {
-      // Should not throw
-      setCssClass([], true, 'test');
+    test('does not throw for empty element list (not-throwing is the contract)', () => {
+      expect(() => setCssClass([], true, 'test')).not.toThrow();
     });
 
     test('works with string selector', () => {
@@ -77,9 +76,8 @@ describe('css', () => {
       expect(el2.classList.contains('toggle-all')).toBe(true);
     });
 
-    test('does nothing for empty selector', () => {
-      // Should not throw
-      setCssToggle([], 'test');
+    test('does not throw for empty element list (not-throwing is the contract)', () => {
+      expect(() => setCssToggle([], 'test')).not.toThrow();
     });
   });
 
@@ -104,9 +102,8 @@ describe('css', () => {
       expect(el2.style.display).toBe('block');
     });
 
-    test('does nothing for empty selector', () => {
-      // Should not throw
-      setCssDisplay([], 'test');
+    test('does not throw for empty element list (not-throwing is the contract)', () => {
+      expect(() => setCssDisplay([], 'test')).not.toThrow();
     });
   });
 

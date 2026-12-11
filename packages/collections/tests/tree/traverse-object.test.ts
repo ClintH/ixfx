@@ -6,7 +6,6 @@ import * as TreeMutable from '../../src/tree/tree-mutable.js';
 import { isEqualValueDefault, isEqualValuePartial } from '@ixfx/core';
 import { toTraversable, type TraversableTree, type TraverseObjectPathOpts } from '../../src/tree/index.js';
 
-
 function getTestMap() {
   const testMap = new Map();
   testMap.set('jill', {
@@ -125,7 +124,6 @@ test(`to-traversable-node`, () => {
   expect(TT.hasAnyParentValue(tAB, `a`)).toBeTruthy();
   expect(TT.hasAnyParentValue(tAB, `root`)).toBeTruthy();
   expect(TT.hasAnyParentValue(tAB, `b`)).toBeFalsy();
-
 
   const p = TT.findAnyParentByValue(kidsRaw[ 1 ], `root`);
   expect(p).not.toBeUndefined();
@@ -253,11 +251,8 @@ test(`as-traversable-object`, () => {
 
   const r1a = TT.findAnyChildByValue(r1, { name: 'name', sourceValue: 'John' }, isEqualValuePartial);
   expect(r1a?.getValue()).toMatchObject({ name: 'name', sourceValue: 'John' });
-  if (r1a !== undefined) {
-    expect(TT.hasAnyChild(r1, r1a)).toBe(true);
-    // const parents = [ ...TraversableTree.parents(r1a) ];
-    expect(TT.hasAnyParent(r1a, r1)).toBe(true);
-  }
+  expect(TT.hasAnyChild(r1, r1a!)).toBe(true);
+  expect(TT.hasAnyParent(r1a!, r1)).toBe(true);
 });
 
 test(`as-traversable-array`, () => {
@@ -272,7 +267,6 @@ test(`as-traversable-array`, () => {
   ).toBe(false);
   expect(TT.childrenLength(r1)).toBe(5);
 })
-
 
 test('children', () => {
   expect([ ...children(getTestObject()) ]).toEqual([
@@ -404,7 +398,6 @@ test('trace-by-path', () => {
     },
     { name: "street", _kind: `entry-ancestors`, leafValue: "West St", sourceValue: "West St", ancestors: [ `kids`, `0`, `address` ] }
   ]);
-
 
   const t2 = getTestMap();
 

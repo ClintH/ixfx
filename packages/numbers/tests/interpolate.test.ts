@@ -16,7 +16,6 @@ it(`basic`, () => {
   expect(interpolate(1, 0, -100)).toBe(-100);
 
   const f = interpolate(0, 100);
-  expect(typeof f === `function`).toBe(true);
   expect(f(0)).toBe(0);
   expect(f(0.5)).toBe(50);
   expect(f(1)).toBe(100);

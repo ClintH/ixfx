@@ -1,18 +1,6 @@
 import { test, expect } from 'vitest';
 import * as BinaryTree from '../../src/tree/binary-tree.js';
 
-test(`root-creation`, () => {
-  const root = BinaryTree.root(1);
-  expect(root.value).toBe(1);
-  expect(root.childrenStore.length).toBe(0);
-});
-
-test(`get-left-right-empty`, () => {
-  const root = BinaryTree.root(1);
-  expect(BinaryTree.getLeft(root)).toBeUndefined();
-  expect(BinaryTree.getRight(root)).toBeUndefined();
-});
-
 test(`has-left-right`, () => {
   const root = BinaryTree.root(1);
   expect(BinaryTree.hasLeft(root)).toBe(false);
@@ -134,14 +122,6 @@ test(`sibling`, () => {
   expect(BinaryTree.sibling(root)).toBeUndefined();
 });
 
-test(`uncle`, () => {
-  const root = BinaryTree.root(1);
-  const left = BinaryTree.addLeft(2, root);
-  const leftLeft = BinaryTree.addLeft(3, left);
-  
-  expect(BinaryTree.uncle(leftLeft)?.value).toBeUndefined();
-});
-
 test(`grandparent`, () => {
   const root = BinaryTree.root(1);
   const left = BinaryTree.addLeft(2, root);
@@ -173,14 +153,6 @@ test(`balance-factor`, () => {
   
   BinaryTree.addRight(3, root);
   expect(BinaryTree.balanceFactor(root)).toBe(0);
-});
-
-test(`left-subtree-height`, () => {
-  const root = BinaryTree.root(1);
-  BinaryTree.addLeft(2, root);
-  
-  expect(BinaryTree.leftSubtreeHeightFn(root)).toBe(1);
-  expect(BinaryTree.rightSubtreeHeightFn(root)).toBe(0);
 });
 
 test(`right-subtree-height`, () => {
@@ -225,15 +197,6 @@ test(`traversal-depth-first`, () => {
   
   const values = [...BinaryTree.depthFirst(root)].map(n => n.value);
   expect(values).toEqual([2, 3, 1]);
-});
-
-test(`traversal-breadth-first`, () => {
-  const root = BinaryTree.root(1);
-  BinaryTree.addLeft(2, root);
-  BinaryTree.addRight(3, root);
-  
-  const values = [...BinaryTree.breadthFirst(root)].map(n => n.value);
-  expect(values).toEqual([1, 2, 3]);
 });
 
 test(`from-array`, () => {

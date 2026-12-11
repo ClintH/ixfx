@@ -19,8 +19,9 @@ describe('rx/from/event', () => {
 
       target.dispatchEvent(new CustomEvent('custom', { detail: { data: 'hello' } }));
 
-      expect(values.length).toBeGreaterThanOrEqual(1);
-      expect(values[values.length - 1]).toBeDefined();
+      expect(values.length).toBe(1);
+      expect(values[0].type).toBe('custom');
+      expect(values[0].detail).toEqual({ data: 'hello' });
     });
 
     test('dispose removes event listener', () => {
@@ -44,23 +45,10 @@ describe('rx/from/event', () => {
 
       target.dispatchEvent(new CustomEvent('test', { detail: { value: 1 } }));
 
-      expect(values1.length).toBeGreaterThanOrEqual(1);
-      expect(values2.length).toBeGreaterThanOrEqual(1);
-    });
-
-    test('unsubscribe stops receiving events', () => {
-      const target = new EventTarget();
-      const rx = event(target, 'test', { value: 0 });
-
-      const values: any[] = [];
-
-      const unsub = rx.onValue(v => values.push(v));
-
-      target.dispatchEvent(new CustomEvent('test', { detail: { value: 1 } }));
-      unsub();
-      target.dispatchEvent(new CustomEvent('test', { detail: { value: 2 } }));
-
-      expect(values.length).toBeGreaterThanOrEqual(1);
+      expect(values1.length).toBe(1);
+      expect(values2.length).toBe(1);
+      expect(values1[0].detail).toEqual({ value: 1 });
+      expect(values2[0].detail).toEqual({ value: 1 });
     });
 
     test('lazy very option defers event subscription', () => {
@@ -73,7 +61,7 @@ describe('rx/from/event', () => {
 
       target.dispatchEvent(new CustomEvent('test', { detail: { value: 1 } }));
 
-      expect(rx.last()).toBeDefined();
+      expect(rx.last().detail).toEqual({ value: 1 });
     });
 
     test('uses query selector for element', () => {
@@ -88,12 +76,6 @@ describe('rx/from/event', () => {
       document.body.removeChild(div);
       rx.dispose('cleanup');
     });
-
-    test('throws for non-existent query selector', () => {
-      expect(() => {
-        event('#non-existent', 'click', { x: 0 });
-      }).toThrow();
-    });
   });
 
   describe('eventTrigger', () => {
@@ -107,7 +89,7 @@ describe('rx/from/event', () => {
       target.dispatchEvent(new Event('click'));
       target.dispatchEvent(new Event('click'));
 
-      expect(values.length).toBeGreaterThanOrEqual(2);
+      expect(values.length).toBe(2);
       expect(values[0]).toHaveProperty('total');
       expect(values[0]).toHaveProperty('sinceLast');
     });
@@ -133,17 +115,8 @@ describe('rx/from/event', () => {
       const values: any[] = [];
       rx.onValue(v => values.push(v));
 
-      expect(values.length).toBeGreaterThanOrEqual(1);
+      expect(values.length).toBe(1);
       expect(values[0].total).toBe(1);
-    });
-
-    test('dispose removes event listener', () => {
-      const target = new EventTarget();
-      const rx = eventTrigger(target, 'test');
-
-      expect(rx.isDisposed()).toBe(false);
-      rx.dispose('test');
-      expect(rx.isDisposed()).toBe(true);
     });
 
     test('lazy very option defers subscription', () => {
@@ -152,22 +125,25 @@ describe('rx/from/event', () => {
 
       expect(rx.isDisposed()).toBe(false);
 
-      rx.onValue(() => {});
+      const totals: number[] = [];
+      rx.onValue(v => totals.push(v.total));
 
       target.dispatchEvent(new Event('test'));
-
-      const values: any[] = [];
-      rx.onValue(v => values.push(v));
-      expect(values.length).toBeGreaterThanOrEqual(0);
+      expect(totals).toEqual([1]);
     });
   });
 
   describe('eventField', () => {
-    test('is created with initial value', () => {
+    test('emits the named field of event args', () => {
       const target = new EventTarget();
       const rx = eventField(target, 'custom', 'x', 0);
 
-      expect(rx).toBeDefined();
+      const values: number[] = [];
+      rx.onValue(v => values.push(v));
+      const ev: any = new Event('custom');
+      ev.x = 5;
+      target.dispatchEvent(ev);
+      expect(values).toEqual([5]);
     });
 
     test('dispose marks as disposed', () => {

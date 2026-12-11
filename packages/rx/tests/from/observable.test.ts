@@ -1,5 +1,6 @@
 import { describe, test, expect } from 'vitest';
 import { observable, observableWritable } from '../../src/from/observable.js';
+import { sleep } from '@ixfx/core';
 import { manual } from '../../src/index.js';
 
 describe('rx/from/observable', () => {
@@ -33,7 +34,7 @@ describe('rx/from/observable', () => {
       expect(values).toEqual([1, 2, 3]);
     });
 
-    test('unsubscribe stops receiving values', () => {
+    test('unsubscribe stops receiving values', async () => {
       const values: number[] = [];
 
       const o = observable<number>((stream) => {
@@ -45,18 +46,12 @@ describe('rx/from/observable', () => {
       });
 
       const unsub = o.onValue(v => values.push(v));
+      await sleep(35);
       unsub();
-    });
-
-    test('dispose marks as disposed', () => {
-      const o = observable<number>((stream) => {
-        stream.set(1);
-        return () => {};
-      });
-
-      expect(o.isDisposed()).toBe(false);
-      o.dispose('test');
-      expect(o.isDisposed()).toBe(true);
+      const countAtUnsub = values.length;
+      expect(countAtUnsub).toBeGreaterThan(0);
+      await sleep(35);
+      expect(values.length).toBe(countAtUnsub);
     });
   });
 
@@ -71,33 +66,6 @@ describe('rx/from/observable', () => {
       ow.onValue(v => values.push(v));
 
       expect(values).toEqual([1]);
-    });
-
-    test('provides set method', () => {
-      const o = observableWritable<number>((stream) => {
-        stream.set(0);
-        return () => {};
-      });
-
-      const values: number[] = [];
-      o.onValue(v => values.push(v));
-
-      o.set(5);
-      o.set(10);
-
-      expect(values).toContain(5);
-      expect(values).toContain(10);
-    });
-
-    test('dispose marks as disposed', () => {
-      const ow = observableWritable<number>((stream) => {
-        stream.set(1);
-        return () => {};
-      });
-
-      expect(ow.isDisposed()).toBe(false);
-      ow.dispose('test');
-      expect(ow.isDisposed()).toBe(true);
     });
   });
 });

@@ -1,6 +1,5 @@
 import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
 import { delay, delayLoop } from '../src/delay.js';
-import { sleep } from '@ixfx/core';
 
 describe('flow/delay', () => {
   describe('delay()', () => {
@@ -49,7 +48,9 @@ describe('flow/delay', () => {
       const promise = delay(callback, { millis: 100, delay: 'before' });
       
       expect(callback).not.toHaveBeenCalled();
-      vi.advanceTimersByTime(100);
+      await vi.advanceTimersByTimeAsync(99);
+      expect(callback).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
       await promise;
       
       expect(callback).toHaveBeenCalledTimes(1);
@@ -57,34 +58,41 @@ describe('flow/delay', () => {
 
     test('delay "after" option - delays after callback', async () => {
       const callback = vi.fn().mockResolvedValue('result');
-      
-      // Use real timers since sleep doesn't work with fake timers
-      vi.useRealTimers();
-      
-      const promise = delay(callback, { millis: 10, delay: 'after' });
-      
+      let settled = false;
+      const promise = delay(callback, { millis: 10, delay: 'after' }).then(() => { settled = true; });
+
       // Callback executes immediately
       expect(callback).toHaveBeenCalledTimes(1);
-      
+
+      await vi.advanceTimersByTimeAsync(9);
+      expect(settled).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(settled).toBe(true);
       await promise;
-    }, 1000);
+    });
 
     test('delay "both" option - delays before and after', async () => {
       const callback = vi.fn().mockResolvedValue('result');
-      
-      // Use real timers since sleep doesn't work with fake timers
-      vi.useRealTimers();
-      
-      const promise = delay(callback, { millis: 10, delay: 'both' });
-      
+      let settled = false;
+      const promise = delay(callback, { millis: 10, delay: 'both' }).then(() => { settled = true; });
+
       // Should not be called immediately due to "before" delay
       expect(callback).not.toHaveBeenCalled();
-      
-      await promise;
-      
-      // Callback should be called after both delays complete
+
+      await vi.advanceTimersByTimeAsync(9);
+      expect(callback).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      // Before-delay done, callback called, now in the after-delay
       expect(callback).toHaveBeenCalledTimes(1);
-    }, 1000);
+      expect(settled).toBe(false);
+
+      await vi.advanceTimersByTimeAsync(9);
+      expect(settled).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(settled).toBe(true);
+      await promise;
+      expect(callback).toHaveBeenCalledTimes(1);
+    });
 
     test('returns callback result', async () => {
       const expectedResult = { data: 'test' };
@@ -121,6 +129,14 @@ describe('flow/delay', () => {
   });
 
   describe('delayLoop()', () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
     test('throws on negative timeout', async () => {
       const loop = delayLoop(-1);
       await expect(loop.next()).rejects.toThrow('Timeout is less than zero');
@@ -134,48 +150,64 @@ describe('flow/delay', () => {
 
     test('loops at specified interval', async () => {
       const loop = delayLoop(50);
+      const start = performance.now();
       const iterations: number[] = [];
-      
+      const times: number[] = [];
+
       const runLoop = async () => {
         let count = 0;
         for await (const _ of loop) {
           iterations.push(count++);
+          times.push(performance.now() - start);
           if (count >= 3) break;
         }
       };
-      
-      await runLoop();
-      
+
+      const done = runLoop();
+      await vi.advanceTimersByTimeAsync(49);
+      expect(iterations).toEqual([]);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(iterations).toEqual([0]);
+      await vi.advanceTimersByTimeAsync(100);
+      await done;
+
       expect(iterations).toEqual([0, 1, 2]);
-    }, 1000);
+      expect(times).toEqual([50, 100, 150]);
+    });
 
     test('cleans up timer on break', async () => {
       const loop = delayLoop(50);
-      
+
       // Run one iteration then break
-      const result = await loop.next();
+      const pending = loop.next();
+      await vi.advanceTimersByTimeAsync(50);
+      const result = await pending;
       expect(result.done).toBe(false);
-      
+
       // Clean up by returning
       await loop.return?.();
-    }, 1000);
+      expect(vi.getTimerCount()).toBe(0);
+    });
 
     test('works with Interval object', async () => {
       const loop = delayLoop({ millis: 50 });
-      
-      const result = await loop.next();
+
+      const pending = loop.next();
+      await vi.advanceTimersByTimeAsync(50);
+      const result = await pending;
       expect(result.done).toBe(false);
-      
+
       await loop.return?.();
-    }, 1000);
+      expect(vi.getTimerCount()).toBe(0);
+    });
 
     test('handles multiple concurrent loops independently', async () => {
       const loop1 = delayLoop(50);
       const loop2 = delayLoop(100);
-      
+
       const results1: number[] = [];
       const results2: number[] = [];
-      
+
       const run1 = async () => {
         let count = 0;
         for await (const _ of loop1) {
@@ -183,7 +215,7 @@ describe('flow/delay', () => {
           if (count >= 2) break;
         }
       };
-      
+
       const run2 = async () => {
         let count = 0;
         for await (const _ of loop2) {
@@ -191,11 +223,19 @@ describe('flow/delay', () => {
           if (count >= 2) break;
         }
       };
-      
-      await Promise.all([run1(), run2()]);
-      
+
+      const all = Promise.all([run1(), run2()]);
+      await vi.advanceTimersByTimeAsync(50);
+      expect(results1).toEqual([0]);
+      expect(results2).toEqual([]);
+      await vi.advanceTimersByTimeAsync(50);
+      expect(results1).toEqual([0, 1]);
+      expect(results2).toEqual([0]);
+      await vi.advanceTimersByTimeAsync(100);
+      await all;
+
       expect(results1).toEqual([0, 1]);
       expect(results2).toEqual([0, 1]);
-    }, 1000);
+    });
   });
 });

@@ -240,12 +240,17 @@ it(`compare - cyclical`, () => {
     oops: {},
   };
   test.oops = test;
+  // Terminates despite the cycle; already-visited instances (position, the
+  // cyclic root) are skipped so only the primitives under `oops` are reported.
   expect([...compareData(test, {
     msg: `hello`,
     position: { x: 10, y: 20 },
     value: false,
     oops: {},
-  })]).toBeTruthy();
+  })]).toEqual([
+    { path: `oops.msg`, previous: `hello`, state: `removed` },
+    { path: `oops.value`, previous: false, state: `removed` },
+  ]);
 });
 
 it(`compare - data`, () => {

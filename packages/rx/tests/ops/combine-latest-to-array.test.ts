@@ -26,28 +26,6 @@ describe('rx/ops/combine-latest-to-array', () => {
     expect(values[values.length - 1]).toEqual([1, 'hello', true]);
   });
 
-  test('emits whenever any source updates', () => {
-    const source1 = manual<number>();
-    const source2 = manual<number>();
-
-    const combined = combineLatestToArray([source1, source2]);
-
-    const values: Array<[number | undefined, number | undefined]> = [];
-    combined.onValue((v) => values.push(v));
-
-    source1.set(1);
-    source2.set(2);
-    source1.set(10);
-    source2.set(20);
-
-    expect(values).toEqual([
-      [1, undefined],
-      [1, 2],
-      [10, 2],
-      [10, 20]
-    ]);
-  });
-
   test('disposes when a source completes with break option', () => {
     const source1 = manual<number>();
     const source2 = manual<number>();
@@ -115,38 +93,12 @@ describe('rx/ops/combine-latest-to-array', () => {
     await new Promise(resolve => setTimeout(resolve, 10));
 
     expect(values.length).toBeGreaterThan(0);
-    // The arrays should be in the result
-    expect(values[0]).toBeDefined();
-  });
-
-  test('handles single source', () => {
-    const source = manual<number>();
-
-    const combined = combineLatestToArray([source]);
-
-    const values: Array<[number | undefined]> = [];
-    combined.onValue((v) => values.push(v));
-
-    source.set(42);
-    expect(values[values.length - 1]).toEqual([42]);
-  });
-
-  test('handles many sources', () => {
-    const sources = [
-      manual<number>(),
-      manual<number>(),
-      manual<number>(),
-      manual<number>(),
-      manual<number>()
-    ];
-
-    const combined = combineLatestToArray(sources);
-
-    const values: number[][] = [];
-    combined.onValue((v) => values.push(v as number[]));
-
-    sources.forEach((src, i) => src.set(i));
-
-    expect(values[values.length - 1]).toEqual([0, 1, 2, 3, 4]);
+    // Elements are an array value, or undefined until that source has emitted
+    for (const v of values) {
+      expect(v).toHaveLength(2);
+      expect([undefined, ...arr1]).toContain(v[0]);
+      expect([undefined, ...arr2]).toContain(v[1]);
+    }
+    expect(values[values.length - 1][1]).toBe('b');
   });
 });

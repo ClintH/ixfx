@@ -22,16 +22,22 @@ test(`random-pluck`, () => {
   const input = [ ...orig ];
   count = 0;
   const pluckResults: number[] = [];
-  while (count < input.length + 5) {
+  const remainingLengths: number[] = [];
+  let undefinedCount = 0;
+  while (count < orig.length + 5) {
     const result = R.randomPluck(input, { mutate: true });
     if (typeof result === `undefined`) {
-      expect(count).toBeGreaterThanOrEqual(input.length);
+      undefinedCount++;
     } else {
       pluckResults.push(result);
-      expect(input).length(orig.length - count - 1);
+      remainingLengths.push(input.length);
     }
     count++;
   }
+  // Each successful pluck shrinks the (mutated) input by one
+  expect(remainingLengths).toStrictEqual([ 4, 3, 2, 1, 0 ]);
+  // Plucking from an empty array yields undefined
+  expect(undefinedCount).toBe(5);
   pluckResults.sort();
   expect(pluckResults).toStrictEqual([ 1, 2, 3, 4, 5 ]);
 

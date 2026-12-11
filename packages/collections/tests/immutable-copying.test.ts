@@ -13,25 +13,6 @@ describe(`queue overflow with several items`, () => {
     expect(enqueue({ capacity: 5, discardPolicy: `additions` }, [`a`, `b`, `c`], `d`, `e`, `f`, `g`))
       .toEqual([`a`, `b`, `c`, `d`, `e`]);
   });
-  it(`newer: same as enqueuing one at a time`, () => {
-    const opts = { capacity: 5, discardPolicy: `newer` } as const;
-    const batch = enqueue(opts, [`a`, `b`, `c`], `d`, `e`, `f`, `g`);
-    let sequence: readonly string[] = [`a`, `b`, `c`];
-    for (const v of [`d`, `e`, `f`, `g`]) sequence = enqueue(opts, sequence, v);
-    expect(batch).toEqual([`a`, `b`, `c`, `d`, `g`]);
-    expect(sequence).toEqual(batch);
-    expect(enqueue(opts, [], 1, 2, 3, 4, 5, 6, 7)).toEqual([1, 2, 3, 4, 7]);
-  });
-  it(`newer: many more items than capacity`, () => {
-    const toAdd = Array.from({ length: 10 }, (_, i) => i);
-    expect(enqueue({ capacity: 3, discardPolicy: `newer` }, [-1], ...toAdd)).toEqual([-1, 0, 9]);
-  });
-  it(`older`, () => {
-    expect(enqueue({ capacity: 4, discardPolicy: `older` }, [`a`, `b`], `c`, `d`, `e`))
-      .toEqual([`b`, `c`, `d`, `e`]);
-    expect(enqueue({ capacity: 2, discardPolicy: `older` }, [`a`, `b`], `c`, `d`, `e`))
-      .toEqual([`d`, `e`]);
-  });
 });
 
 describe(`inputs are not aliased`, () => {
@@ -40,12 +21,6 @@ describe(`inputs are not aliased`, () => {
     const m = map(source);
     source.set(`b`, 2);
     expect(m.has(`b`)).toBe(false);
-  });
-  it(`queue constructor`, () => {
-    const source = [1, 2];
-    const q = new QueueImmutable({}, source);
-    source.push(3);
-    expect(q.toArray()).toEqual([1, 2]);
   });
   it(`stack constructor`, () => {
     const source = [1, 2];
@@ -101,10 +76,6 @@ describe(`no-op changes return the same instance`, () => {
 });
 
 describe(`withMutations`, () => {
-  it(`returns original graph if nothing changed`, () => {
-    const g = Dg.graph({ from: `a`, to: `b` });
-    expect(Dg.withMutations(g, d => d)).toBe(g);
-  });
   it(`nested calls share the outer draft`, () => {
     const g = Dg.graph();
     const g2 = Dg.withMutations(g, (draft) => {

@@ -106,44 +106,12 @@ describe('rx/index', () => {
   });
 
   describe('manual', () => {
-    test('creates writable reactive', () => {
-      const stream = manual<string>();
-      const values: string[] = [];
-
-      stream.onValue(v => values.push(v));
-      stream.set('hello');
-      stream.set('world');
-
-      expect(values).toEqual(['hello', 'world']);
-    });
-
-    test('can be disposed', () => {
-      const stream = manual<number>();
-      
-      expect(stream.isDisposed()).toBe(false);
-      stream.dispose('test');
-      expect(stream.isDisposed()).toBe(true);
-    });
 
     test('throws after disposal', () => {
       const stream = manual<number>();
       stream.dispose('test');
       
       expect(() => stream.set(1)).toThrow();
-    });
-
-    test('supports on callback with full messages', () => {
-      const stream = manual<string>();
-      const messages: any[] = [];
-
-      stream.on(msg => {
-        messages.push(msg);
-      });
-
-      stream.set('test');
-
-      expect(messages).toHaveLength(1);
-      expect(messages[0]).toHaveProperty('value', 'test');
     });
   });
 

@@ -59,30 +59,6 @@ describe('rx/ops/single-from-array', () => {
     expect(values).toEqual([6, 8]);
   });
 
-  test('shuffles array with random order', () => {
-    const source = manual<number[]>();
-    // Note: using at: 1 because at: 0 is treated as falsy by the current implementation
-    const single = singleFromArray(source, { 
-      order: 'random',
-      at: 1 
-    });
-
-    const values: number[] = [];
-    single.onValue((v) => values.push(v));
-
-    // Run multiple times to verify randomness
-    const results = new Set<number>();
-    for (let i = 0; i < 5; i++) {
-      source.set([1, 2, 3, 4, 5]);
-      if (values.length > 0) {
-        results.add(values[values.length - 1]);
-      }
-    }
-
-    // Should have seen different values at index 1 due to shuffling
-    expect(results.size).toBeGreaterThan(0);
-  });
-
   test('uses custom sort function', () => {
     const source = manual<number[]>();
     // Note: using at: 1 because at: 0 is treated as falsy by the current implementation
@@ -107,39 +83,6 @@ describe('rx/ops/single-from-array', () => {
     const source = manual<number[]>();
     
     expect(() => singleFromArray(source, {})).toThrow("Options must have 'predicate' or 'at' fields");
-  });
-
-  test('works with string arrays', () => {
-    const source = manual<string[]>();
-    const single = singleFromArray(source, { at: 1 });
-
-    const values: string[] = [];
-    single.onValue((v) => values.push(v));
-
-    source.set(['apple', 'banana', 'cherry']);
-    expect(values).toEqual(['banana']);
-  });
-
-  test('works with object arrays using predicate', () => {
-    const source = manual<Array<{ id: number; name: string }>>();
-    const single = singleFromArray(source, { 
-      predicate: (v) => v.id > 1 
-    });
-
-    const values: Array<{ id: number; name: string }> = [];
-    single.onValue((v) => values.push(v));
-
-    source.set([
-      { id: 1, name: 'Alice' },
-      { id: 2, name: 'Bob' },
-      { id: 3, name: 'Charlie' }
-    ]);
-    
-    // All items with id > 1
-    expect(values).toEqual([
-      { id: 2, name: 'Bob' },
-      { id: 3, name: 'Charlie' }
-    ]);
   });
 
   test('predicate can match multiple values', () => {

@@ -1,13 +1,30 @@
-import { describe, test, expect, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { func } from '../../src/from/function.js';
 import { toArray } from '../../src/to-array.js';
+import type { Reactive } from '../../src/types.js';
+
+/**
+ * Reads all values from a reactive, driving fake timers until it completes
+ */
+async function collect<V>(rx: Reactive<V>) {
+  const pending = toArray(rx);
+  await vi.runAllTimersAsync();
+  return pending;
+}
 
 describe('rx/from/function', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   test('emits result of function', async () => {
     const fn = vi.fn().mockReturnValue(42);
     const rx = func(fn, { interval: 1, maximumRepeats: 3 });
 
-    const values = await toArray(rx);
+    const values = await collect(rx);
     expect(values).toEqual([42, 42, 42]);
     expect(fn).toHaveBeenCalledTimes(3);
   });
@@ -24,10 +41,13 @@ describe('rx/from/function', () => {
     const rx = func(fn, { interval: 10, maximumRepeats: 3 });
 
     const start = Date.now();
-    await toArray(rx);
-    const elapsed = Date.now() - start;
+    const stamps: number[] = [];
+    rx.onValue(() => stamps.push(Date.now() - start));
+    await vi.advanceTimersByTimeAsync(9);
+    expect(stamps).toEqual([]);
+    await vi.advanceTimersByTimeAsync(100);
 
-    expect(elapsed).toBeGreaterThanOrEqual(20);
+    expect(stamps).toEqual([10, 20, 30]);
   });
 
   test('predelay delays first call', async () => {
@@ -35,10 +55,14 @@ describe('rx/from/function', () => {
     const rx = func(fn, { interval: 1, predelay: 20, maximumRepeats: 2 });
 
     const start = Date.now();
-    await toArray(rx);
-    const elapsed = Date.now() - start;
+    const stamps: number[] = [];
+    rx.onValue(() => stamps.push(Date.now() - start));
+    await vi.advanceTimersByTimeAsync(20);
+    expect(stamps).toEqual([]);
+    await vi.advanceTimersByTimeAsync(100);
 
-    expect(elapsed).toBeGreaterThanOrEqual(20);
+    // Predelay is applied before every call, plus the 1ms interval
+    expect(stamps).toEqual([21, 42]);
   });
 
   test('signal aborts execution', async () => {
@@ -50,18 +74,17 @@ describe('rx/from/function', () => {
 
     const rx = func(fn, { interval: 5, signal: ac.signal, maximumRepeats: 100 });
 
-    setTimeout(() => ac.abort('test'), 10);
+    const values: number[] = [];
+    rx.onValue(v => values.push(v));
 
-    const values = await toArray(rx);
-    expect(values.length).toBeLessThan(100);
-  });
+    await vi.advanceTimersByTimeAsync(10);
+    ac.abort('test');
+    expect(values).toEqual([1, 1]);
+    await vi.advanceTimersByTimeAsync(1000);
 
-  test('async function works', async () => {
-    const fn = vi.fn().mockResolvedValue('async result');
-    const rx = func(fn, { interval: 1, maximumRepeats: 3 });
-
-    const values = await toArray(rx);
-    expect(values).toEqual(['async result', 'async result', 'async result']);
+    // No further values after abort
+    expect(values).toEqual([1, 1]);
+    expect(rx.isDisposed()).toBe(true);
   });
 
   test('abort callback stops execution', async () => {
@@ -76,11 +99,17 @@ describe('rx/from/function', () => {
 
     const rx = func(fn, { interval: 1, maximumRepeats: 100 });
 
-    await new Promise(r => setTimeout(r, 5));
-    shouldContinue = false;
+    const values: number[] = [];
+    rx.onValue(v => values.push(v));
 
-    const values = await toArray(rx);
-    expect(values.length).toBeLessThan(100);
+    await vi.advanceTimersByTimeAsync(5);
+    shouldContinue = false;
+    expect(values).toEqual([1, 1, 1, 1, 1]);
+
+    // The call that triggers abort still emits its own return value, then stops
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(values).toEqual([1, 1, 1, 1, 1, 0]);
+    expect(rx.isDisposed()).toBe(true);
   });
 
   test('lazy very option stops when no subscribers', async () => {
@@ -88,11 +117,13 @@ describe('rx/from/function', () => {
     const rx = func(fn, { interval: 1, maximumRepeats: 100, lazy: 'very' });
 
     const unsub = rx.onValue(() => {});
-    await new Promise(r => setTimeout(r, 5));
+    expect(fn).toHaveBeenCalledTimes(0);
+    await vi.advanceTimersByTimeAsync(5);
     unsub();
 
     const callsAfterUnsub = fn.mock.calls.length;
-    await new Promise(r => setTimeout(r, 5));
+    expect(callsAfterUnsub).toBeGreaterThan(0);
+    await vi.advanceTimersByTimeAsync(1000);
 
     expect(fn.mock.calls.length).toBe(callsAfterUnsub);
   });

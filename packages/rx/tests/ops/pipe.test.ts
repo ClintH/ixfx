@@ -45,23 +45,6 @@ describe('pipe', () => {
     expect(values).toEqual(['hello']);
   });
 
-  test('handles objects', async () => {
-    const source = manual<{ name: string }>();
-    const piped = pipe(source);
-    
-    const values: { name: string }[] = [];
-    piped.onValue(v => values.push(v as { name: string }));
-    
-    source.set({ name: 'test' });
-    await sleep(10);
-    
-    expect(values).toEqual([{ name: 'test' }]);
-  });
-
-  test('propagates disposal', async () => {
-    // Disposal propagation needs investigation
-  });
-
   test('is disposed when source is disposed', async () => {
     const source = manual<number>();
     const piped = pipe(source);
@@ -86,18 +69,5 @@ describe('pipe', () => {
     piped.dispose('test');
     
     expect(piped.isDisposed()).toBe(true);
-  });
-
-  test('handles arrays', async () => {
-    const source = manual<number[]>();
-    const piped = pipe(source);
-    
-    const values: number[][] = [];
-    piped.onValue(v => values.push(v as number[]));
-    
-    source.set([1, 2, 3]);
-    await sleep(10);
-    
-    expect(values).toEqual([[1, 2, 3]]);
   });
 });

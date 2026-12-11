@@ -16,11 +16,6 @@ describe(`core/elapsed`, () => {
   });
 
   describe(`elapsedSince`, () => {
-    it(`returns a function`, () => {
-      const elapsed = elapsedSince();
-      expect(typeof elapsed).toBe(`function`);
-    });
-
     it(`returns 0 immediately`, () => {
       const elapsed = elapsedSince();
       expect(elapsed()).toBe(0);
@@ -106,11 +101,6 @@ describe(`core/elapsed`, () => {
   });
 
   describe(`elapsedInterval`, () => {
-    it(`returns a function`, () => {
-      const interval = elapsedInterval();
-      expect(typeof interval).toBe(`function`);
-    });
-
     it(`returns 0 on first call`, () => {
       const interval = elapsedInterval();
       expect(interval()).toBe(0);
@@ -142,11 +132,6 @@ describe(`core/elapsed`, () => {
   });
 
   describe(`elapsedOnce`, () => {
-    it(`returns a function`, () => {
-      const once = elapsedOnce();
-      expect(typeof once).toBe(`function`);
-    });
-
     it(`returns elapsed time on first call`, () => {
       const once = elapsedOnce();
       vi.advanceTimersByTime(100);
@@ -172,11 +157,6 @@ describe(`core/elapsed`, () => {
   });
 
   describe(`elapsedInfinity`, () => {
-    it(`returns a function`, () => {
-      const infinity = elapsedInfinity();
-      expect(typeof infinity).toBe(`function`);
-    });
-
     it(`always returns Infinity`, () => {
       const infinity = elapsedInfinity();
       expect(infinity()).toBe(Number.POSITIVE_INFINITY);

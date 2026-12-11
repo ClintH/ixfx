@@ -4,12 +4,6 @@ import * as Grids from '../../src/grid/index.js';
 describe(`inside`, () => {
   const grid = { rows: 5, cols: 5 };
 
-  it(`returns true for cell inside grid`, () => {
-    expect(Grids.inside(grid, { x: 0, y: 0 })).toBe(true);
-    expect(Grids.inside(grid, { x: 4, y: 4 })).toBe(true);
-    expect(Grids.inside(grid, { x: 2, y: 2 })).toBe(true);
-  });
-
   it(`returns false for cell outside grid`, () => {
     expect(Grids.inside(grid, { x: 5, y: 0 })).toBe(false);
     expect(Grids.inside(grid, { x: 0, y: 5 })).toBe(false);

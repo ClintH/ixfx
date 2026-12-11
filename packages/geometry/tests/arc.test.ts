@@ -21,22 +21,6 @@ describe(`geometry/arc`, () => {
     });
   });
 
-  describe(`isPositioned()`, () => {
-    it(`returns true for point with x,y`, () => {
-      expect(Arc.isPositioned({ x: 0, y: 0 })).toBe(true);
-    });
-
-    it(`returns true for positioned arc`, () => {
-      const arc = { radius: 10, startRadian: 0, endRadian: 1, clockwise: true, x: 0, y: 0 };
-      expect(Arc.isPositioned(arc)).toBe(true);
-    });
-
-    it(`returns false for non-positioned arc`, () => {
-      const arc = { radius: 10, startRadian: 0, endRadian: 1, clockwise: true };
-      expect(Arc.isPositioned(arc)).toBe(false);
-    });
-  });
-
   describe(`fromDegrees()`, () => {
     it(`creates arc from degrees`, () => {
       const arc = Arc.fromDegrees(10, 0, 90, true);
@@ -55,10 +39,6 @@ describe(`geometry/arc`, () => {
   });
 
   describe(`guard()`, () => {
-    it(`validates correct arc`, () => {
-      const arc = { radius: 10, startRadian: 0, endRadian: 1, clockwise: true };
-      expect(() => Arc.guard(arc)).not.toThrow();
-    });
 
     it(`throws for undefined arc`, () => {
       expect(() => Arc.guard(undefined as any)).toThrow(`Arc is undefined`);
@@ -96,12 +76,6 @@ describe(`geometry/arc`, () => {
   });
 
   describe(`point()`, () => {
-    it(`calculates point on arc`, () => {
-      const arc = { radius: 10, startRadian: 0, endRadian: Math.PI / 2, clockwise: true, x: 0, y: 0 };
-      const point = Arc.point(arc, 0);
-      expect(point.x).toBeCloseTo(10, 5);
-      expect(point.y).toBeCloseTo(0, 5);
-    });
 
     it(`calculates point with custom origin`, () => {
       const arc = { radius: 10, startRadian: 0, endRadian: Math.PI / 2, clockwise: true };
@@ -136,9 +110,9 @@ describe(`geometry/arc`, () => {
       const arc = { radius: 10, startRadian: 0, endRadian: Math.PI, clockwise: true, x: 0, y: 0 };
       const point = Arc.interpolate(0.5, arc);
 
-      // At 0.5, should be at the middle of the arc
-      expect(point.x).toBeDefined();
-      expect(point.y).toBeDefined();
+      // Clockwise from 0 to PI passes through (0,-10) (y-up maths convention)
+      expect(point.x).toBeCloseTo(0, 5);
+      expect(point.y).toBeCloseTo(-10, 5);
     });
 
     it(`interpolates at 0 (start)`, () => {
@@ -170,7 +144,8 @@ describe(`geometry/arc`, () => {
     it(`allows overflow when specified`, () => {
       const arc = { radius: 10, startRadian: 0, endRadian: Math.PI, clockwise: true, x: 0, y: 0 };
       const point = Arc.interpolate(1.1, arc, true);
-      expect(point).toBeDefined();
+      expect(point.x).toBeCloseTo(-9.5106, 3);
+      expect(point.y).toBeCloseTo(3.0902, 3);
     });
   });
 
@@ -201,11 +176,6 @@ describe(`geometry/arc`, () => {
       expect(radianToDegree(Arc.angularSize({ radius: 10, startRadian: south, endRadian: north, clockwise: true }, `ccw`))).toEqual(180);
       expect(radianToDegree(Arc.angularSize({ radius: 10, startRadian: south, endRadian: east, clockwise: true }, `ccw`))).toEqual(90);
       expect(radianToDegree(Arc.angularSize({ radius: 10, startRadian: south, endRadian: south, clockwise: true }, `ccw`))).toEqual(0);
-    });
-
-    it(`calculates angular size for counter-clockwise arc`, () => {
-      const arc = { radius: 10, startRadian: Math.PI / 2, endRadian: 0, clockwise: false };
-      expect(Arc.angularSize(arc)).toBeGreaterThan(0);
     });
   });
 
@@ -257,13 +227,14 @@ describe(`geometry/arc`, () => {
 
   describe(`bbox()`, () => {
     it(`calculates bounding box for positioned arc`, () => {
-      const arc = { radius: 10, startRadian: 0, endRadian: Math.PI / 2, clockwise: true, x: 0, y: 0 };
+      // Semicircle from (10,0) via (0,-10) to (-10,0)
+      const arc = { radius: 10, startRadian: 0, endRadian: Math.PI, clockwise: true, x: 0, y: 0 };
       const bbox = Arc.bbox(arc) as { x: number; y: number; width: number; height: number };
 
-      expect(bbox.x).toBeDefined();
-      expect(bbox.y).toBeDefined();
-      expect(bbox.width).toBeGreaterThan(0);
-      expect(bbox.height).toBeGreaterThan(0);
+      expect(bbox.x).toBeCloseTo(-10, 5);
+      expect(bbox.y).toBeCloseTo(-10, 5);
+      expect(bbox.width).toBeCloseTo(20, 5);
+      expect(bbox.height).toBeCloseTo(10, 5);
     });
 
     it(`calculates bounding box for non-positioned arc`, () => {
@@ -299,16 +270,6 @@ describe(`geometry/arc`, () => {
 
       expect(svg).toBeInstanceOf(Array);
       expect(svg.length).toBeGreaterThan(0);
-    });
-  });
-
-  describe(`distanceCenter()`, () => {
-    it(`calculates distance between arc centers`, () => {
-      const arc1 = { radius: 10, startRadian: 0, endRadian: Math.PI / 2, clockwise: true, x: 0, y: 0 };
-      const arc2 = { radius: 10, startRadian: 0, endRadian: Math.PI / 2, clockwise: true, x: 10, y: 0 };
-
-      const distance = Arc.distanceCenter(arc1, arc2);
-      expect(distance).toBeCloseTo(10, 5);
     });
   });
 

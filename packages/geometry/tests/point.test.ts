@@ -481,3 +481,69 @@ describe(`point`, () => {
     expect(() => Points.getTwoPointParameters(1, 2, 3)).toThrow();
   });
 });
+describe(`point utilities`, () => {
+
+  it(`isPoint`, () => {
+    expect(Points.isPoint({ x: 10, y: 20 })).toBe(true);
+    expect(Points.isPoint(null)).toBe(false);
+    expect(Points.isPoint(undefined)).toBe(false);
+    expect(Points.isPoint({ x: 10 })).toBe(false);
+  });
+
+  it(`angleRadian quarter turn`, () => {
+    expect(Points.angleRadian({ x: 0, y: 1 })).toBeCloseTo(Math.PI / 2, 3);
+  });
+
+  it(`sum/subtract/multiply/divide with point or numbers`, () => {
+    expect(Points.sum({ x: 10, y: 20 }, { x: 5, y: 10 })).toEqual({ x: 15, y: 30 });
+    expect(Points.subtract({ x: 10, y: 20 }, { x: 5, y: 10 })).toEqual({ x: 5, y: 10 });
+    expect(Points.multiply({ x: 10, y: 20 }, { x: 2, y: 3 })).toEqual({ x: 20, y: 60 });
+    expect(Points.divide({ x: 10, y: 20 }, { x: 2, y: 4 })).toEqual({ x: 5, y: 5 });
+  });
+
+  it(`interpolate`, () => {
+    expect(Points.interpolate(0, { x: 0, y: 0 }, { x: 10, y: 10 })).toEqual({ x: 0, y: 0 });
+    expect(Points.interpolate(0.5, { x: 0, y: 0 }, { x: 10, y: 10 })).toEqual({ x: 5, y: 5 });
+    expect(Points.interpolate(1, { x: 0, y: 0 }, { x: 10, y: 10 })).toEqual({ x: 10, y: 10 });
+  });
+
+  it(`invert`, () => {
+    expect(Points.invert({ x: 10, y: -20 })).toEqual({ x: -10, y: 20 });
+  });
+
+  it(`leftmost/rightmost`, () => {
+    const pts = [{ x: 10, y: 0 }, { x: 5, y: 0 }, { x: 15, y: 0 }];
+    expect(Points.leftmost(...pts).x).toBe(5);
+    expect(Points.rightmost(...pts).x).toBe(15);
+  });
+
+  it(`rotate`, () => {
+    const rotated = Points.rotate({ x: 10, y: 0 }, Math.PI / 2);
+    expect(rotated.x).toBeCloseTo(0, 1);
+    expect(rotated.y).toBeCloseTo(10, 1);
+  });
+
+  it(`dotProduct`, () => {
+    expect(Points.dotProduct({ x: 1, y: 0 }, { x: 0, y: 1 })).toBe(0);
+    expect(Points.dotProduct({ x: 1, y: 0 }, { x: 1, y: 0 })).toBe(1);
+  });
+
+  it(`bbox`, () => {
+    const pts = [{ x: 0, y: 0 }, { x: 10, y: 10 }, { x: 5, y: 5 }];
+    expect(Points.bbox(...pts)).toEqual({ x: 0, y: 0, width: 10, height: 10 });
+  });
+
+  it(`toArray`, () => {
+    expect(Points.toArray({ x: 10, y: 20 })).toEqual([10, 20]);
+  });
+
+  it(`random`, () => {
+    const pt = Points.random();
+    expect(pt.x).toBeGreaterThanOrEqual(0);
+    expect(pt.x).toBeLessThan(1);
+    expect(pt.y).toBeGreaterThanOrEqual(0);
+    expect(pt.y).toBeLessThan(1);
+    const seq = [0.25, 0.75];
+    expect(Points.random(() => seq.shift()!)).toEqual({ x: 0.25, y: 0.75 });
+  });
+});

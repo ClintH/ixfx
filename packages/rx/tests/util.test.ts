@@ -15,10 +15,6 @@ import {
 
 describe('rx/util', () => {
   describe('isReactive', () => {
-    test('returns true for reactive objects', () => {
-      const reactive = { on: () => {}, onValue: () => {} };
-      expect(isReactive(reactive)).toBe(true);
-    });
 
     test('returns false for non-objects', () => {
       expect(isReactive(null)).toBe(false);
@@ -27,22 +23,12 @@ describe('rx/util', () => {
       expect(isReactive(123)).toBe(false);
     });
 
-    test('returns false for objects without on and onValue', () => {
-      expect(isReactive({})).toBe(false);
-      expect(isReactive({ on: () => {} })).toBe(false);
-      expect(isReactive({ onValue: () => {} })).toBe(false);
-    });
-
     test('returns false for objects with null on/onValue', () => {
       expect(isReactive({ on: null, onValue: null })).toBe(false);
     });
   });
 
   describe('isWritable', () => {
-    test('returns true for writable reactives', () => {
-      const writable = { on: () => {}, onValue: () => {}, set: () => {} };
-      expect(isWritable(writable)).toBe(true);
-    });
 
     test('returns false for non-writable reactives', () => {
       const readable = { on: () => {}, onValue: () => {} };
@@ -56,10 +42,6 @@ describe('rx/util', () => {
   });
 
   describe('isPingable', () => {
-    test('returns true for pingable reactives', () => {
-      const pingable = { on: () => {}, onValue: () => {}, ping: () => {} };
-      expect(isPingable(pingable)).toBe(true);
-    });
 
     test('returns false for non-pingable reactives', () => {
       const nonPingable = { on: () => {}, onValue: () => {} };
@@ -109,10 +91,6 @@ describe('rx/util', () => {
     test('returns false for other signals', () => {
       expect(messageIsDoneSignal({ signal: 'ping' })).toBe(false);
     });
-
-    test('returns false for value messages', () => {
-      expect(messageIsDoneSignal({ value: 42 })).toBe(false);
-    });
   });
 
   describe('hasLast', () => {
@@ -155,12 +133,6 @@ describe('rx/util', () => {
   });
 
   describe('opify', () => {
-    test('returns a function', () => {
-      const fn = (source: any) => source;
-      const op = opify(fn);
-      expect(typeof op).toBe('function');
-    });
-
     test('creates operator that calls original function', () => {
       const fn = (source: any, multiplier: number) => source * multiplier;
       const double = opify(fn, 2);

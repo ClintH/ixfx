@@ -5,10 +5,10 @@ describe(`utility`, () => {
   describe(`calculateHueDistance`, () => {
     test(`returns correct values for different hues`, () => {
       const result = calculateHueDistance(0.2, 0.8);
-      expect(typeof result.long).toBe(`number`);
-      expect(typeof result.short).toBe(`number`);
-      expect(typeof result.forward).toBe(`number`);
-      expect(typeof result.backward).toBe(`number`);
+      expect(result.long).toBeCloseTo(0.6);
+      expect(result.short).toBeCloseTo(-0.4);
+      expect(result.forward).toBeCloseTo(0.6);
+      expect(result.backward).toBeCloseTo(-0.4);
     });
 
     test(`handles wrap-around correctly`, () => {

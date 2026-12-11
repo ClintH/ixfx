@@ -1,7 +1,17 @@
-import { test, expect, describe } from 'vitest';
+import { test, expect, describe, vi, beforeEach, afterEach } from 'vitest';
 import { interval, IntervalTracker } from '../src/interval-tracker.js';
 
 describe(`IntervalTracker`, () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    // IntervalTracker treats a lastMark of 0 as 'never marked', and
+    // fake performance.now() starts at 0
+    vi.advanceTimersByTime(1000);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   describe(`basic tracking`, () => {
     test(`first mark only sets lastMark`, () => {
       const tracker = interval();
@@ -15,21 +25,20 @@ describe(`IntervalTracker`, () => {
       const tracker = interval();
       tracker.mark();
       
-      const start = performance.now();
-      while (performance.now() - start < 10) { /* spin */ }
+      await vi.advanceTimersByTimeAsync(10);
       
       tracker.mark();
       
       expect(tracker.size).toBe(1);
-      expect(tracker.avg).toBeGreaterThan(0);
+      expect(tracker.avg).toBe(10);
     });
 
     test(`tracks multiple marks`, async () => {
       const tracker = interval();
       tracker.mark();
-      await new Promise(r => setTimeout(r, 1));
+      await vi.advanceTimersByTimeAsync(1);
       tracker.mark();
-      await new Promise(r => setTimeout(r, 1));
+      await vi.advanceTimersByTimeAsync(1);
       tracker.mark();
       
       expect(tracker.size).toBe(2);
@@ -41,43 +50,47 @@ describe(`IntervalTracker`, () => {
       const tracker = interval({ storeIntermediate: true });
       
       tracker.mark();
-      await new Promise(r => setTimeout(r, 5));
+      await vi.advanceTimersByTimeAsync(5);
       tracker.mark();
       
       tracker.mark();
-      await new Promise(r => setTimeout(r, 15));
+      await vi.advanceTimersByTimeAsync(15);
       tracker.mark();
       
-      expect(tracker.min).toBeGreaterThan(0);
+      // Intervals: 5, 0 (back-to-back marks), 15
+      expect(tracker.size).toBe(3);
+      expect(tracker.min).toBe(0);
     });
 
     test(`calculates max interval`, async () => {
       const tracker = interval({ storeIntermediate: true });
       
       tracker.mark();
-      await new Promise(r => setTimeout(r, 20));
+      await vi.advanceTimersByTimeAsync(20);
       tracker.mark();
       
       tracker.mark();
-      await new Promise(r => setTimeout(r, 5));
+      await vi.advanceTimersByTimeAsync(5);
       tracker.mark();
       
-      expect(tracker.max).toBeGreaterThan(0);
+      // Intervals: 20, 0, 5
+      expect(tracker.size).toBe(3);
+      expect(tracker.max).toBe(20);
     });
 
     test(`calculates avg interval`, async () => {
       const tracker = interval();
       
       tracker.mark();
-      await new Promise(r => setTimeout(r, 10));
+      await vi.advanceTimersByTimeAsync(10);
       tracker.mark();
       
       tracker.mark();
-      await new Promise(r => setTimeout(r, 10));
+      await vi.advanceTimersByTimeAsync(10);
       tracker.mark();
       
-      expect(tracker.avg).toBeGreaterThan(0);
-      expect(tracker.avg).toBeLessThan(100);
+      // Intervals: 10, 0, 10
+      expect(tracker.avg).toBeCloseTo(20 / 3, 10);
     });
 
     test(`avg is NaN with only one mark`, () => {
@@ -92,10 +105,10 @@ describe(`IntervalTracker`, () => {
     test(`tracks last value`, async () => {
       const tracker = interval();
       tracker.mark();
-      await new Promise(r => setTimeout(r, 10));
+      await vi.advanceTimersByTimeAsync(10);
       tracker.mark();
       
-      expect(tracker.last).toBeGreaterThan(0);
+      expect(tracker.last).toBe(10);
     });
 
     test(`initial is undefined before second mark`, () => {
@@ -110,7 +123,7 @@ describe(`IntervalTracker`, () => {
     test(`reset clears intervals`, async () => {
       const tracker = interval({ storeIntermediate: true });
       tracker.mark();
-      await new Promise(r => setTimeout(r, 10));
+      await vi.advanceTimersByTimeAsync(10);
       tracker.mark();
       
       tracker.reset();
@@ -123,13 +136,13 @@ describe(`IntervalTracker`, () => {
       const tracker = interval({ storeIntermediate: true });
       
       tracker.mark();
-      await new Promise(r => setTimeout(r, 10));
+      await vi.advanceTimersByTimeAsync(10);
       tracker.mark();
       
       tracker.reset();
       
       tracker.mark();
-      await new Promise(r => setTimeout(r, 10));
+      await vi.advanceTimersByTimeAsync(10);
       tracker.mark();
       
       expect(tracker.size).toBe(1);
@@ -141,14 +154,14 @@ describe(`IntervalTracker`, () => {
       const tracker = interval({ resetAfterSamples: 3 });
       
       tracker.mark();
-      await new Promise(r => setTimeout(r, 1));
+      await vi.advanceTimersByTimeAsync(1);
       tracker.mark();
-      await new Promise(r => setTimeout(r, 1));
+      await vi.advanceTimersByTimeAsync(1);
       tracker.mark();
-      await new Promise(r => setTimeout(r, 1));
+      await vi.advanceTimersByTimeAsync(1);
       tracker.mark();
       
-      expect(tracker.size).toBeLessThan(4);
+      expect(tracker.size).toBe(3);
     });
 
     test(`respects sampleLimit`, async () => {
@@ -156,7 +169,7 @@ describe(`IntervalTracker`, () => {
       
       for (let i = 0; i < 10; i++) {
         tracker.mark();
-        await new Promise(r => setTimeout(r, 1));
+        await vi.advanceTimersByTimeAsync(1);
         tracker.mark();
       }
       
@@ -168,10 +181,10 @@ describe(`IntervalTracker`, () => {
       const trackerWithoutStore = interval();
       
       trackerWithStore.mark();
-      await new Promise(r => setTimeout(r, 1));
+      await vi.advanceTimersByTimeAsync(1);
       trackerWithStore.mark();
       trackerWithoutStore.mark();
-      await new Promise(r => setTimeout(r, 1));
+      await vi.advanceTimersByTimeAsync(1);
       trackerWithoutStore.mark();
       
       expect(trackerWithStore.size).toBe(1);
@@ -184,10 +197,15 @@ describe(`IntervalTracker`, () => {
       const tracker = interval();
       
       tracker.mark();
-      await new Promise(r => setTimeout(r, 10));
+      await vi.advanceTimersByTimeAsync(10);
       tracker.mark();
       
-      expect(typeof tracker.difference()).toBe(`number`);
+      tracker.mark();
+      await vi.advanceTimersByTimeAsync(30);
+      tracker.mark();
+
+      // Latest interval (30) relative to the initial one (10)
+      expect(tracker.difference()).toBe(20);
     });
   });
 
@@ -197,7 +215,7 @@ describe(`IntervalTracker`, () => {
       
       for (let i = 0; i < 5; i++) {
         tracker.mark();
-        await new Promise(r => setTimeout(r, 0));
+        await vi.advanceTimersByTimeAsync(0);
         tracker.mark();
       }
       

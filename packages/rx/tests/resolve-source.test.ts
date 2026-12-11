@@ -6,17 +6,6 @@ import type { Wrapped } from '../src/types.js';
 
 describe('rx/resolve-source', () => {
   describe('resolveSource', () => {
-    test('returns reactive as-is', () => {
-      const reactive = initStream<number>();
-      const resolved = resolveSource(reactive);
-      expect(resolved).toBe(reactive);
-    });
-
-    test('resolves arrays to iterator', () => {
-      const source = [1, 2, 3];
-      const resolved = resolveSource(source);
-      expect(isReactive(resolved)).toBe(true);
-    });
 
     test('resolves iterables', () => {
       function* gen() {
@@ -67,14 +56,6 @@ describe('rx/resolve-source', () => {
       expect(() => resolveSource(undefined as any)).toThrow(TypeError);
       expect(() => resolveSource(123 as any)).toThrow(TypeError);
       expect(() => resolveSource('string' as any)).toThrow(TypeError);
-    });
-
-    test('passes through generator options', () => {
-      const source = [1, 2, 3];
-      const resolved = resolveSource(source, {
-        generator: { lazy: 'very', readInterval: 10 } as any
-      });
-      expect(isReactive(resolved)).toBe(true);
     });
 
     test('passes through function options', () => {

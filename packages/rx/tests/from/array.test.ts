@@ -1,23 +1,32 @@
-import { describe, test, expect } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { array, of } from '../../src/from/array.js';
 import { toArray } from '../../src/to-array.js';
+import type { Reactive } from '../../src/types.js';
+
+/**
+ * Reads all values from a reactive, driving fake timers until it completes
+ */
+async function collect<V>(rx: Reactive<V>) {
+  const pending = toArray(rx);
+  await vi.runAllTimersAsync();
+  return pending;
+}
 
 describe('rx/from/array', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   describe('array', () => {
     test('emits all values from array', async () => {
       const source = [1, 2, 3, 4, 5];
       const rx = array(source);
       
-      const values = await toArray(rx);
+      const values = await collect(rx);
       expect(values).toEqual([1, 2, 3, 4, 5]);
-    });
-
-    test('emits string values', async () => {
-      const source = ['a', 'b', 'c'];
-      const rx = array(source);
-      
-      const values = await toArray(rx);
-      expect(values).toEqual(['a', 'b', 'c']);
     });
 
     test('last() returns most recent value', async () => {
@@ -28,9 +37,13 @@ describe('rx/from/array', () => {
       const values: number[] = [];
       rx.onValue(v => values.push(v));
       
-      // Wait for async processing
-      await new Promise(r => setTimeout(r, 50));
-      
+      // Default interval is 5ms: after 10ms, two values emitted
+      await vi.advanceTimersByTimeAsync(10);
+      expect(values).toEqual([10, 20]);
+      expect(rx.last()).toBe(20);
+
+      await vi.advanceTimersByTimeAsync(5);
+      expect(values).toEqual([10, 20, 30]);
       expect(rx.last()).toBe(30);
     });
 
@@ -41,31 +54,9 @@ describe('rx/from/array', () => {
       expect(rx.isDone()).toBe(false);
       
       // Consume all values
-      await toArray(rx);
+      await collect(rx);
       
       expect(rx.isDone()).toBe(true);
-    });
-
-    test('creates independent copy of array', async () => {
-      const source = [1, 2, 3];
-      const rx = array(source);
-      
-      // Modify original
-      source.push(4);
-      
-      const values = await toArray(rx);
-      // Should not include the pushed value
-      expect(values).toEqual([1, 2, 3]);
-    });
-
-
-
-    test('handles single element', async () => {
-      const source = [42];
-      const rx = array(source);
-      
-      const values = await toArray(rx);
-      expect(values).toEqual([42]);
     });
 
     test('disposes after completing', async () => {
@@ -74,11 +65,10 @@ describe('rx/from/array', () => {
       
       expect(rx.isDisposed()).toBe(false);
       
-      await toArray(rx);
+      await collect(rx);
       
       expect(rx.isDisposed()).toBe(true);
     });
-
 
   });
 
@@ -87,8 +77,7 @@ describe('rx/from/array', () => {
       const source = [1, 2, 3];
       const rx = of(source);
       
-      expect(rx).toBeDefined();
-      const values = await toArray(rx!);
+      const values = await collect(rx!);
       expect(values).toEqual([1, 2, 3]);
     });
 
@@ -101,7 +90,6 @@ describe('rx/from/array', () => {
       const rx = of(gen());
       expect(rx).toBeUndefined();
     });
-
 
   });
 });

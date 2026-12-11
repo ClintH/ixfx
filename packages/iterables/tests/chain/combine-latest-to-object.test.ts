@@ -15,7 +15,7 @@ describe('combineLatestToObject', () => {
     }
     
     // Should get combinations as values arrive
-    expect(results.length).toBeGreaterThan(0);
+    expect(results).toEqual([{ numbers: 1, letters: 'a' }, { numbers: 2, letters: 'b' }, { numbers: 3, letters: 'c' }]);
     expect(results[0]).toHaveProperty('numbers');
     expect(results[0]).toHaveProperty('letters');
   });
@@ -30,7 +30,7 @@ describe('combineLatestToObject', () => {
       results.push(v);
     }
     
-    expect(results.length).toBeGreaterThan(0);
+    expect(results).toEqual([{ values: 1 }, { values: 2 }, { values: 3 }]);
     expect(results[0]).toHaveProperty('values');
   });
 
@@ -57,7 +57,7 @@ describe('combineLatestToObject', () => {
       results.push(v);
     }
     
-    expect(results.length).toBeGreaterThan(0);
+    expect(results).toEqual([{ short: 1, long: 'a' }, { short: 2, long: 'b' }]);
     const last = results[results.length - 1];
     expect(last.short).toBe(2);
   });
@@ -85,7 +85,7 @@ describe('combineLatestToObject', () => {
       results.push(v);
     }
     
-    expect(results.length).toBeGreaterThan(0);
+    expect(results).toEqual([{ nums: 1, strs: 'a' }, { nums: 2, strs: 'a' }]);
   });
 
   test('with onSourceDone: allow continues after source completes', async () => {
@@ -99,7 +99,7 @@ describe('combineLatestToObject', () => {
       results.push(v);
     }
     
-    expect(results.length).toBeGreaterThan(0);
+    expect(results).toEqual([{ a: 1, b: 'x' }, { a: 2, b: 'y' }, { b: 'z' }]);
   });
 
   test('with finalValue: last keeps last value after done', async () => {
@@ -116,7 +116,7 @@ describe('combineLatestToObject', () => {
       results.push(v);
     }
     
-    expect(results.length).toBeGreaterThan(0);
+    expect(results).toEqual([{ a: 1, b: 'x' }, { a: 2, b: 'y' }, { a: 2, b: 'z' }]);
   });
 
   test('with afterEmit: undefined clears values', async () => {
@@ -132,7 +132,7 @@ describe('combineLatestToObject', () => {
       results.push(v);
     }
     
-    expect(results.length).toBeGreaterThan(0);
+    expect(results).toEqual([{ a: 1, b: 'x' }, { a: 2, b: 'y' }]);
   });
 
   test('yields unique combinations only', async () => {
@@ -147,10 +147,10 @@ describe('combineLatestToObject', () => {
     }
     
     // Should deduplicate identical combinations
-    expect(results.length).toBeGreaterThanOrEqual(1);
+    expect(results).toEqual([{ a: 1, b: 'x' }]);
   });
 
-  test('maintains correct types', async () => {
+  test('values come from the corresponding sources', async () => {
     const gen = combineLatestToObject({
       count: [10, 20, 30],
       name: ['alice', 'bob'],
@@ -162,9 +162,10 @@ describe('combineLatestToObject', () => {
       results.push(v);
     }
     
-    expect(results.length).toBeGreaterThan(0);
-    expect(typeof results[0].count).toBe('number');
-    expect(typeof results[0].name).toBe('string');
-    expect(typeof results[0].active).toBe('boolean');
+    expect(results).toEqual([
+      { count: 10, name: 'alice', active: true },
+      { count: 20, name: 'bob', active: false },
+      { count: 30 }
+    ]);
   });
 });

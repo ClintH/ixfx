@@ -209,7 +209,8 @@ test('event - stop', async () => {
   const trans = createAdsr();
   const sm = new StateMachineWithEvents(trans, { initial: `attack` });
 
-  await eventPromise({
+  // eventPromise rejects if `stop` doesn't fire exactly once in time
+  await expect(eventPromise({
     eventObj: sm,
     event: `stop`,
     fires: 1,
@@ -220,14 +221,16 @@ test('event - stop', async () => {
       sm.next(); // release
       // ought to trigger stop
     },
-  });
+  })).resolves.toEqual({ state: `release` });
+  expect(sm.isDone).toBe(true);
 });
 
 test(`event - change`, async () => {
   const trans = createAdsr();
   const sm = new StateMachineWithEvents(trans, { initial: `attack` });
 
-  await eventPromise({
+  // Resolves with the last `change` event, rejects if any transition was unexpected
+  const last = await eventPromise({
     eventObj: sm,
     event: `change`,
     timeoutMs: 1000,
@@ -248,6 +251,7 @@ test(`event - change`, async () => {
       return false;
     },
   });
+  expect(last).toMatchObject({ priorState: `sustain`, newState: `release` });
 });
 
 export type EventPromiseOpts = {

@@ -61,7 +61,6 @@ describe(`records/zip`, () => {
       const a = [{ a: 1 }];
       const b = [{ b: 2 }];
       const iterator = zip(a as any, b as any);
-      expect(typeof iterator[Symbol.iterator]).toBe(`function`);
       const result = [...iterator];
       expect(result).toEqual([{ a: 1, b: 2 }]);
     });

@@ -10,13 +10,6 @@ describe('flow/wait-for', () => {
     vi.useRealTimers();
   });
 
-  test('returns done function', () => {
-    const onAborted = vi.fn();
-    const done = waitFor(1000, onAborted);
-    
-    expect(typeof done).toBe('function');
-  });
-
   test('calls onAborted when timeout expires', () => {
     const onAborted = vi.fn();
     waitFor(1000, onAborted);

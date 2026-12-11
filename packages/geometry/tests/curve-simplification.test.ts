@@ -42,15 +42,6 @@ describe('curve-simplification/rdpShortestDistance', () => {
     expect(result[0]).toEqual(points[0]);
     expect(result[result.length - 1]).toEqual(points[points.length - 1]);
   });
-
-  test('handles two points', () => {
-    const points = [
-      { x: 0, y: 0 },
-      { x: 10, y: 10 }
-    ];
-    const result = rdpShortestDistance(points, 1);
-    expect(result).toEqual(points);
-  });
 });
 
 describe('curve-simplification/rdpPerpendicularDistance', () => {
@@ -93,14 +84,5 @@ describe('curve-simplification/rdpPerpendicularDistance', () => {
     const result = rdpPerpendicularDistance(points, 1);
     expect(result[0]).toEqual(points[0]);
     expect(result[result.length - 1]).toEqual(points[points.length - 1]);
-  });
-
-  test('handles two points', () => {
-    const points = [
-      { x: 0, y: 0 },
-      { x: 10, y: 10 }
-    ];
-    const result = rdpPerpendicularDistance(points, 1);
-    expect(result).toEqual(points);
   });
 });

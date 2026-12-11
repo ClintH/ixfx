@@ -57,43 +57,4 @@ describe('rx/ops/with-value', () => {
     expect(values).toEqual(['hello', 'world']);
   });
 
-  test('works with object values', () => {
-    const source = manual<{ x: number; y: number }>();
-    const initial = { x: 0, y: 0 };
-    const withVal = withValue(source, { initial });
-
-    expect(withVal.last()).toEqual({ x: 0, y: 0 });
-
-    withVal.onValue(() => {});
-
-    source.set({ x: 10, y: 20 });
-    expect(withVal.last()).toEqual({ x: 10, y: 20 });
-  });
-
-  test('last() can be called multiple times', () => {
-    const source = manual<number>();
-    const withVal = withValue(source, { initial: 100 });
-
-    withVal.onValue(() => {});
-
-    source.set(50);
-    
-    expect(withVal.last()).toBe(50);
-    expect(withVal.last()).toBe(50);
-    expect(withVal.last()).toBe(50);
-  });
-
-  test('handles initial undefined value', () => {
-    const source = manual<string | undefined>();
-    const withVal = withValue(source, { initial: undefined });
-
-    expect(withVal.last()).toBeUndefined();
-
-    const values: (string | undefined)[] = [];
-    withVal.onValue((v) => values.push(v));
-
-    source.set('test');
-    expect(withVal.last()).toBe('test');
-  });
-
 });

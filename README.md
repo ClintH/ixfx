@@ -36,3 +36,7 @@ ixfx offers:
 ## Building
 
 If you want to contribute to ixfx or build it yourself, please see [BUILDING.md](BUILDING.md).
+
+## AI Usage
+
+The documentation, design and functionality of ixfx is human-made. AI has been used to expand unit test coverage and quality.

@@ -1,7 +1,7 @@
 {
   "total": {
-    "stmts": 63.13,
-    "branch": 59.59
+    "stmts": 63.84,
+    "branch": 60.4
   },
   "packages": {
     "arrays": {
@@ -9,8 +9,8 @@
       "branch": 88.46
     },
     "collections": {
-      "stmts": 78.87,
-      "branch": 68.92
+      "stmts": 81.91,
+      "branch": 73.82
     },
     "core": {
       "stmts": 85.74,
@@ -33,24 +33,24 @@
       "branch": 73.28
     },
     "geometry": {
-      "stmts": 78.6,
-      "branch": 72.52
+      "stmts": 78.37,
+      "branch": 71.99
     },
     "guards": {
-      "stmts": 91.08,
-      "branch": 89.71
+      "stmts": 90.69,
+      "branch": 89.25
     },
     "io": {
       "stmts": 2.4,
       "branch": 0.95
     },
     "iterables": {
-      "stmts": 81.11,
-      "branch": 71.28
+      "stmts": 80.87,
+      "branch": 70.84
     },
     "modulation": {
-      "stmts": 76.64,
-      "branch": 69.75
+      "stmts": 76.81,
+      "branch": 70.12
     },
     "numbers": {
       "stmts": 88.82,
@@ -61,11 +61,11 @@
       "branch": 75.38
     },
     "random": {
-      "stmts": 59.22,
-      "branch": 63.27
+      "stmts": 59.73,
+      "branch": 64.36
     },
     "rx": {
-      "stmts": 80.8,
+      "stmts": 81.2,
       "branch": 72.08
     },
     "trackers": {

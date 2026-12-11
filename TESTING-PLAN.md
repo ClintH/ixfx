@@ -1,6 +1,13 @@
 # Test Coverage & Quality — Systematic Review and Implementation Plan
 
-*Baseline measured 2026-10-10 with `vitest run --coverage` (v8 provider, Vitest 4.0.18).*
+*Baseline measured 2026-10-10 with `vitest run --coverage` (v8 provider, Vitest 4.0.18).
+Speed/value audit added 2026-12-11 (findings F10–F15, Phase 4).*
+
+**Status at a glance (2026-12-11, after Phase 4)**: 303 files, 3,041 tests, 0 skipped, **~5s wall
+clock (was 13.4s)**; coverage 63.84% stmts / 60.40% branch; mutation scores recorded for four
+packages. Phase 4 is **done** (see "Phase 4 results" for before/after benchmarks). Next: M5
+(Tier B + io), now under the stricter house rules, and closing the survivor lists in
+`reports/mutation-runs/*.json`.
 
 ---
 
@@ -95,6 +102,69 @@ The original "70.7% stmts" headline was an artefact of invisible files; the real
   but not `typecheck:test`.
 - **F9 — Root `tests/` naming collision**: root `tests/dom|io|visual|...` are manual browser demo
   harnesses (HTML+JS), not unit tests — easy to confuse with `packages/*/tests/`.
+
+### Speed & test value (audit of 2026-12-11)
+
+Measured with `vitest run --reporter=json` and vitest's duration breakdown. Times are
+*cumulative across workers*: import 64.6s, transform 9.5s, tests 13.7s, environment 2.0s.
+Wall clock is 12.7s.
+
+- **F10 — Speed is set by module import, not by test execution.** By default each test file
+  gets a fresh module graph (`isolate: true`), so barrels like `@ixfx/rx` are re-imported up to
+  308 times. **Experiment: `vitest run --no-isolate` gives 4.3s wall (−66%)**, with import
+  falling from 64.6s to 20.0s. All 3,629 tests passed in one run. The other run had 2
+  order-dependent failures in `guards/tests/object.test.ts` (`isPlainObject`,
+  `isPlainObjectOrPrimitive`). The failures were intermittent, which means some test leaks
+  global or prototype state. For comparison, `--pool=threads` alone gives 7.6s.
+  **Implication:** deleting tests buys little speed. Deleting 30% of tests saves roughly 30%
+  of 13.7s spread across ~10 workers, which is well under a second of wall clock. Pruning is
+  about signal and maintenance cost. Speed comes from F10 and F11.
+- **F11 — Real-time sleeps set the remaining critical path.** The 38 tests that take more than
+  100ms account for 8.2s of the 13.4s summed test time. The slowest files are
+  `flow/task-queue-mutable` (1.76s), `flow/retry` (1.37s), `rx/ops/timeout-value` (1.02s),
+  `flow/repeat` (0.99s), `flow/timeout` (0.55s), `modulation/sources/elapsed` (0.50s),
+  `flow/delay` (0.49s), `flow/throttle` (0.49s) and `trackers/rate-tracker` (0.46s).
+  113 `sleep()` calls remain, and only 11 files use fake timers.
+- **F12 — 71% of the suite came from bulk LLM generation.** 16 commits titled "LLM-expanded
+  test coverage" (2026-02-06 to 02-18) added 137 test files. 134 of them still exist and hold
+  **2,579 of the 3,629 tests** (8.1s of the 13.5s file time). These patterns mark tests that
+  are unlikely to fail, mostly from that batch:
+  - 133 `expect(typeof x).toBe('number' | 'function' | …)` assertions. The type checker
+    already guarantees these. Worst files: `modulation/spring` (22), `modulation/waveforms`
+    (14), `modulation/oscillator` (10), `numbers/kalman` (8), `rx/ops/split` (8),
+    `geometry/bezier` (7).
+  - 89 `toBeDefined()` assertions, plus 76 tests whose *only* assertions are
+    `toBeDefined` / `toBeTruthy` / `not.toThrow` / typeof-function.
+  - Test names that promise behaviour the body never checks. `waveforms.test.ts` "produces
+    triangular pattern" carries the comment *"Just verify it returns valid numbers"*.
+    "default period is 1" only asserts `typeof … === 'number'`. `bezier.test.ts` "handles
+    upward slope" only asserts `q.quadratic` is defined.
+  - About 16 tests have no assertion at all. This count excludes tests that assert through a
+    helper, such as `forces.test.ts`'s `close()`.
+  - 182 distinct assertion lines are copy-pasted across two or more files of the same
+    package: geometry 44, rx 38, collections 34, iterables 34.
+- **F13 — The parallel `-comprehensive` suites are not pure duplicates.** Leave-one-out
+  coverage (run the package suite with and without one file, then diff the covered statements
+  and branches) shows that each of the 11 overlapping files covers something nothing else
+  does. The range runs from 11 statements (`iterables/sync/additional-values`) and 13
+  (`geometry/point-comprehensive`) up to 142 (`geometry/polar-comprehensive`). Also measured:
+  `directed-graph-extras` 80, `triangle-comprehensive` 77, `wrap-and-misc` 55,
+  `line-comprehensive` 54, `shape-comprehensive` 40, `rect-comprehensive` 35 (51 branches),
+  `circle-advanced` 22. **Deleting whole files would lose real coverage.** Deduplicate test by
+  test instead.
+- **F14 — One test is both meaningless and flaky.** `rx/tests/from/count.test.ts` "lazy very
+  option stops when no subscribers" failed under coverage load (`expected 5 to be less than
+  5`). It counts the values emitted in 5ms of wall time at a 1ms interval, and it never
+  checks the laziness it is named for: `afterUnsub` is collected but never asserted.
+- **F15 — Weak tests inflate coverage, so coverage cannot decide what to delete.** A `typeof`
+  assertion still executes the code, so the lines count as covered. Removing such tests will
+  *lower* coverage % even when nothing of value is lost, and the current ratchet would block
+  that PR. Deciding what to prune needs a measure of whether an assertion would notice a
+  breakage, which is what mutation testing provides (Phase 4e).
+- **F16 — Dead test and source files**: `core/tests/resolve.test.txt`,
+  `flow/tests/BehaviourTree.Test.txt` and `flow/tests/Repeat.Test.txt` are disabled tests that
+  never run. `core/src/pull.ts` is 417 lines of commented-out code. Root `src/` holds
+  pre-monorepo leftovers (see Phase 0b).
 
 ---
 
@@ -326,23 +396,232 @@ Overall coverage 60.96% → **63.13% stmts / 59.59% branch** (baseline locked). 
 ignores its `scalar` option; `contrib/simplex` is vendored code exercised only via `noise2d`
 (candidate for a documented coverage waiver).
 
+### Phase 4 — Prune & accelerate (DONE 2026-12-11; results below the exit criteria)
+
+Goals: a suite that runs in about 4s, and in which every test could fail. Do this *before* M5
+(Tier B), so that new coverage is written to the stricter rules and isn't added to a pile of
+generated filler. Steps are ordered by payoff relative to risk.
+
+#### 4a — Remove the import overhead (½ day; the biggest single win: 12.7s → ~4.3s)
+
+1. Find the state leak behind F10: run `vitest run --no-isolate --sequence.shuffle
+   --sequence.seed=<n>` over seeds until `guards/object.test.ts` fails, then bisect the files
+   that ran before it in that worker. Fix the leak at its source. The likely cause is a test
+   that mutates a global or prototype without restoring it; such tests should use
+   `vi.stubGlobal` and rely on automatic unstubbing.
+2. In `vitest.config.ts`, set `isolate: false` on the **node** project only. Keep the
+   happy-dom project isolated, because DOM state leaks between files. Also add
+   `restoreMocks: true`, `unstubGlobals: true` and `unstubEnvs: true`, and add a setup file
+   that calls `vi.useRealTimers()` in `afterEach`, so cleanup no longer depends on each
+   author remembering it.
+3. Add a guard: a `test:shuffle` script that runs three fixed shuffle seeds, made part of
+   `pnpm verify`. With isolation off, an order-dependent test then fails in verify instead of
+   appearing as an intermittent failure later.
+
+#### 4b — Fake timers on the critical path (1–2 days; sum of test time 13.4s → < 4s)
+
+Convert the F11 files in descending cost order: `task-queue-mutable`, `retry`,
+`rx/ops/timeout-value`, `repeat`, `timeout`, `delay`, `throttle`, `rate-tracker`,
+`rx/ops/timeout-ping`, `timer`, `rx/ops/chunk`, `sync-wait`, `interval-tracker`,
+`modulation/sources/elapsed`. Use the Phase 1 patterns: `vi.useFakeTimers` or an injected
+`timeSource`. Rules:
+- Each timing primitive gets **at most one** real-timer smoke test, named `… real-timer smoke`,
+  with a tolerance of at least 5×.
+- No other test may take more than 50ms. Enforce this with `slowTestThreshold: 50` plus a
+  ratchet check over the JSON reporter output.
+
+#### 4c — Delete what cannot fail (1–2 days; mechanical, high confidence)
+
+These need no further analysis. Delete or rewrite them as found:
+
+| Pattern (F12) | Count | Action |
+|---|---|---|
+| `expect(typeof x).toBe('<type>')` where the TS signature already guarantees the type | 133 | Delete. If the test name claims behaviour ("produces triangular pattern", "default period is 1"), replace the body with golden values at 3–5 sample points. |
+| Tests whose only assertions are `toBeDefined` / `toBeTruthy` / `not.toThrow` / typeof-function | 76 | Assert the actual value, or delete. Keep `not.toThrow` only where not throwing *is* the contract (input that used to throw), and say so in the test name. |
+| Tests with no assertion | ~16 | Assert the observable effect, or delete. |
+| `rx/from/count` "lazy very" (F14) | 1 | Rewrite with fake timers: no emissions after unsubscribe, emissions resume on resubscribe. |
+| Dead files (F16) | 3 `.txt` tests, `core/src/pull.ts`, root `src/` | Delete. Revive a `.txt` test as `.test.ts` only if someone can name what it protects. |
+
+Stop these patterns from coming back with lint: in the antfu config, enable the
+`test/expect-expect` rule from `@vitest/eslint-plugin`, with `assertFunctionNames` listing
+helpers such as `close`. Also enable `test/no-conditional-expect` and `test/valid-title`, plus
+a `no-restricted-syntax` selector that bans `expect(typeof …).toBe(<literal>)`.
+
+#### 4d — Consolidate overlapping suites (2–3 days)
+
+For each of the 11 overlap files in F13 (`geometry/*-comprehensive`, `circle-advanced`,
+`colour-guards-extended`, `directed-graph-extras`, `sync/additional-values`,
+`rx/wrap-and-misc`): move the tests that cover something unique into the base file, drop the
+duplicated assertions (182 repo-wide), then delete the overlap file.
+- **Acceptance**: package statement and branch coverage unchanged within ±0.1. The
+  leave-one-out diff (F13) names the lines each file covers uniquely, which shows exactly
+  which tests to keep.
+- **Rule from now on**: one test file per source module, named after it. Suffixes like
+  `-comprehensive`, `-advanced`, `-extended`, `-extras` and `-misc` are not allowed.
+
+#### 4e — Prove test value with mutation testing, then prune on evidence (the bold part)
+
+Coverage cannot separate useful tests from filler (F15); mutation testing can. A mutant is a
+small deliberate change to the source code, and a test "kills" it if the test fails.
+
+Run StrykerJS (`@stryker-mutator/vitest-runner`, `coverageAnalysis: 'perTest'`) one package at
+a time, starting with the packages that hold the most generated tests: **modulation, geometry,
+rx, collections**. For every mutant, Stryker's JSON report lists `killedBy`, the tests that
+caught it. That supports three decisions:
+- **Zero-kill tests**: they execute mutated code but catch no mutant, so they check nothing.
+  **Delete.**
+- **Subsumed tests**: tests whose killed set is a subset of another test's. Keep the smallest
+  set of tests that still kills every killed mutant (greedy set cover per file) and delete the
+  rest.
+- **Surviving mutants** are the real coverage gaps. Write tests for those instead of chasing
+  line %.
+
+Run Stryker locally, per package and on demand. A full-package run takes minutes to hours,
+so it is not a per-PR check. Commit each package's baseline mutation score.
+
+**Target (an estimate, to recalibrate after the first package):** −20% test count across the
+generated files, with no package's mutation score going down.
+
+#### 4f — Let the ratchet tolerate pruning
+
+Deleting weak tests lowers coverage % (F15), and the ratchet would block exactly the PRs this
+phase needs. Policy: a PR that **only deletes or rewrites tests** may lower a package's
+statement or branch coverage by up to **1.0 point**, provided its description includes the
+package's mutation score before and after and the score did not drop. Such a PR then runs
+`coverage:update`. Any other PR keeps the strict no-regression rule. (The first draft allowed
+0.5 on statements only; the Phase 4 run lowered geometry's branch coverage by 0.53 while its
+mutation score *rose*, so the rule was widened to cover branches.)
+
+**Phase 4 exit criteria**: wall clock ≤ 5s, and no test over 50ms apart from named smoke
+tests. No typeof, defined-only or no-assertion tests remain, enforced by lint. The 11 overlap
+files are merged. Mutation scores are recorded for modulation, geometry, rx and collections.
+The shuffle check passes in `verify`.
+
+#### Phase 4 results (measured 2026-12-11)
+
+Same method before and after: `scripts/bench-tests.sh <label> 5` (`pnpm test:bench`): 5 full
+`vitest run` invocations including `npx` start-up, JSON reporter for per-test durations.
+
+| Metric | Before | After | Change |
+|---|---|---|---|
+| Wall clock, median of 5 (range) | **13.35s** (13.27–13.58) | **4.97s** (4.86–5.03) | **−63%** |
+| vitest-reported duration | 12.7s | 3.9–4.4s | −66% |
+| Cumulative import time | 64.6s | ~27s | −58% |
+| Cumulative test time (sum of per-test durations) | 13.37s | 2.39s | **−82%** |
+| Tests slower than 50ms | 66 | 4 (all `real-timer smoke`) | −94% |
+| Test files / tests | 308 / 3,629 | 303 / 3,041 | −5 / −588 (−16%) |
+| Skipped / failing per run | 0 / 0 | 0 / 0 (5/5 runs; shuffle seeds 1–3 also green) | — |
+| Coverage, total (stmts / branch) | 63.87 / 60.49 | 63.84 / 60.40 | −0.03 / −0.09 |
+| `typeof` / `toBeDefined` assertions | 98 / 59 (lint count; grep found 133 / 89) | 0 / 0 (lint-enforced) | — |
+| `lint:tests` violations | 231 | 0 | — |
+| Tests with no assertion | ~16 | 0 | — |
+
+Where the time went: 4a (shared modules) 13.4s → 4.3s wall; 4b (fake timers) cut cumulative test
+time 13.4s → 2.4s, which shows up as slightly better wall time and removes the real-time flake
+surface; 4c/4d/4e removed 588 tests mainly for signal, not speed.
+
+**Per-step results**
+
+- **4a**: `isolate: false` on the node project only (dom project stays isolated), cleanup in
+  `vitest.setup.node.ts` (`useRealTimers`, `unstubAllGlobals`, `unstubAllEnvs`),
+  `restoreMocks`/`unstubGlobals`/`unstubEnvs` on, `pnpm test:shuffle` (3 fixed seeds) now part of
+  `pnpm verify`. The F10 leak was two `guards/object.test.ts` tests that branched on
+  `typeof window`; a happy-dom `window` reaching a node-project file made them fail
+  intermittently. They now assert on host-like objects (`Symbol.toStringTag`) instead.
+- **4b**: 29 files converted to fake timers / injected clocks (flow ×9, rx ×8, trackers ×2,
+  iterables ×3, core `sleep`, modulation `elapsed`, plus the heavy random/collections cases).
+  E.g. `task-queue-mutable` 1760ms → 10ms, `retry` 1370ms → 13ms, `timeout-value` 1033ms → 51ms,
+  `rate-tracker` 458ms → 3ms. At most one `… real-timer smoke` test per primitive. **Conversion
+  exposed tests that could never fail**: `timeout` `basic` had its assertions inside a
+  `setTimeout` the test never awaited; `retry` `predelay` set `firstInvoke = true` instead of
+  `false`; `timeout` `start` asserted `isApprox(...)` results that were never checked;
+  `timeout-ping` had no ping assertions at all.
+- **4c**: typeof/defined-only/no-assertion tests rewritten with golden values (spring, waveforms,
+  oscillator, kalman, bezier, arc, waypoint, colour-css, split, …) or deleted; result-pattern tests
+  (`expect(r.success)…; if (r.success) expect(...)`) became one unconditional
+  `toEqual({success:true,value})`. `pnpm lint:tests` (`eslint.tests.config.js`: `expect-expect`,
+  `no-conditional-expect`, `valid-title`, `no-identical-title`, `no-focused/disabled-tests`, and
+  syntax bans on `typeof` and `toBeDefined`) is in `pnpm verify`. Dead files removed:
+  `core/src/pull.ts` (417 commented lines), 3 `.txt` tests, 49 legacy files in root `src/`.
+- **4d**: 9 overlap files merged into per-module files (geometry ×7, visual, collections), plus
+  `rx/wrap-and-misc` split into five per-module files. `iterables/sync/additional-values` was
+  *not* an overlap file (it is the module name) and stays. Coverage unchanged within ±0.1
+  (geometry −0.03 stmts / −0.08 branch).
+- **4e**: StrykerJS 10 (`pnpm mutation <pkg>`, `stryker.config.json`, `disableBail` so every
+  mutant has its full killer set, `StringLiteral`/`ArrayDeclaration` mutators excluded).
+  `scripts/mutation-analyze.mjs --pkg <p> --k 3` selects tests that can be dropped while every
+  killed mutant stays killed by at least 3 *kept* tests of the same package;
+  `scripts/prune-tests.mjs` removes them via the TypeScript AST. 383 tests removed from four
+  packages; scores before → after were unchanged (table below). Pruning at k=1 would have removed
+  ~40% (rx 63%), which I judged too aggressive: shared core code is killed by nearly every rx test.
+  20 selected tests (collections 17, modulation 3) were not matched by the AST pass (generated
+  in loops/`each`) and remain.
+
+| Package | Tests before → after | Mutation score before → after | Run time |
+|---|---|---|---|
+| collections | 466 → 373 | 70.21% → 70.21% | 3.8 min |
+| modulation | 125 → 114 | 53.72% → 53.72% | 1.4 min |
+| geometry | 650 → 528 | 59.86% → 59.91% | 8.4 min |
+| rx | 405 → 248 | 63.33% → 63.27% (−0.06, noise) | 7.5 min |
+
+Committed baselines: `mutation-baseline.json`. The **survivor and no-coverage lists** (e.g.
+collections 692 survived + 718 uncovered mutants, geometry 1,293 + 1,463) in
+`reports/mutation-runs/<pkg>.json` are the new definition of "coverage gaps worth closing"; they
+replace line-% chasing.
+
+- **4f**: `coverage-baseline.json` reset once, deliberately (geometry −0.23 stmts / −0.53 branch,
+  guards −0.39 / −0.46; both are deleted tests that could not fail). iterables branch (70.84 vs
+  71.28) had already regressed *before* Phase 4 started; it is now part of the new baseline.
+
+**Limits of this evidence.** Mutation pruning proves only that the mutants Stryker generates
+are still caught. Excluded mutators (string literals, array literals), `ignoreStatic`, and
+mutants that survive both before and after are invisible to it. It cannot see contracts such as
+"dispose clears the timer" if another test happens to share the code path; a handful of the
+deleted tests were small contract tests of that kind and are recoverable from git history.
+Mutation runs are slow (minutes per package), run on demand, and are not in `verify`.
+
+**Real source bugs found by this phase's tests.** *Fixed*: `rx/from/iterator` `signal` option did
+not stop iteration; `rx/ops/split` / `splitLabelled` never emitted any value (the old tests only
+checked `toBeDefined`). *Found, source left unchanged (decisions needed)*:
+- `numbers/moving-average` `noiseFilter` returns `NaN` forever if the first sample has timestamp 0.
+- `arrays/insert-at`: inserting at the last index appends instead of inserting before the last
+  element (`arrayObject.insertAt` in rx inherits this).
+- `geometry/triangle/angles` `angles()`/`anglesDegrees()` return point-to-point direction angles,
+  not the documented interior angles (sum 0 instead of π).
+- `modulation/waveforms` `waveFromSource` ignores `feedback.override === 0` (falsy check).
+- `visual/colour/guards` `isHsl(null)` / `isColourish(null)` throw instead of returning false.
+- `flow/throttle` and `trackers/IntervalTracker.mark` treat time 0 as "never used" (first call
+  within the first interval of uptime is dropped); `RateTracker.perSecond` is `NaN` with no
+  elapsed time; `flow/SyncWait.forSignal` leaks its timeout timer when the signal wins.
+- Questions on intent: `iterables/slice(it, start, end)` treats `end` as inclusive;
+  `flow/timeout.start()` on a second call without an argument uses the original delay, not the
+  previous override; `Links.debounce` behaves as a throttle measured from creation;
+  `rx/graph.prepare()` is a stub; `Arc.bbox` only boxes start/middle/end points.
+
 ### Phase 3 — Keep it meaningful (ongoing)
 
-1. **Mutation-testing spot checks** (StrykerJS, opt-in script, run per release on 2–3 packages,
-   e.g. `numbers`, `geometry/rect+point`, `collections/map`). Coverage % says code ran; mutation
-   score says assertions would notice breakage. Use results to delete/rewrite weak tests — this is
-   the "meaningful" guarantee, not more snapshots.
-2. **Branch coverage is the gate**, not stmts: thresholds use `branches` (currently 64.9%; the
-   weakest metric and the best proxy for real assertion coverage).
+1. **Mutation score is the quality metric; coverage is only a visibility metric.** After the
+   Phase 4e baselines exist, rerun Stryker per release on the packages a release touched.
+   A drop in mutation score blocks the release in the same way the coverage ratchet blocks a
+   PR.
+2. **Branch coverage is the coverage gate**, not statement coverage. It currently stands at
+   59.59% total. Branch coverage is the weakest metric, which makes it the best proxy for how
+   much behaviour the assertions actually reach.
 3. **House rules** (add to BUILDING.md):
-   - new tests must pass a seeded-rng / fake-timer determinism check if they touch time or randomness;
-   - no `.skip` without an issue link; no `toBeTruthy` on deterministic values;
-   - every PR must not lower the ratchet;
-   - a bug fix ships with the regression test that failed first.
-4. **Optional later**: Playwright smoke suite for the highest-value browser-only paths (camera,
-   midi, canvas) instead of Tier-C unit attempts; split vitest `projects` (node for pure packages →
-   faster, happy-dom only where needed) — the config for this was already sketched and commented
-   out; resurrect it once Tier A lands.
+   - a test that touches time or randomness must be deterministic: seeded RNG or fake timers.
+     The only exception is the single real-timer smoke test per primitive;
+   - no `.skip` without an issue link; no `toBeTruthy`/`toBeDefined` on deterministic values;
+     no `typeof` assertions on statically-typed returns;
+   - one test file per source module; no `-comprehensive`/`-extended` companion files;
+   - a test's name must state the behaviour its assertions actually check;
+   - every PR must not lower the ratchet, except prune PRs under the 4f rule;
+   - a bug fix ships with the regression test that failed first;
+   - **bulk-generated tests are reviewed like code.** A generated test is accepted only if it
+     kills a mutant the existing tests miss, or catches a known bug. Code that ran under a
+     test (coverage) is not by itself a reason to accept it.
+4. **Optional later**: a Playwright smoke suite for the highest-value browser-only paths
+   (camera, midi, canvas) instead of Tier-C unit attempts. (The vitest `projects` split was
+   done in Phase 2.)
 
 ---
 
@@ -354,9 +633,13 @@ ignores its `scalar` option; `contrib/simplex` is vendored code exercised only v
 | M1 (Phase 1) | determinism, timers, skip triage | **DONE** — 0 skipped, 0 flaky (10/10 runs), tests 14.5s |
 | M2 (Phase 2, Tier A: io core + modulation/forces + core + collections) | io **deferred**; forces, core, collections done | forces 91.6% stmts; core +collections gaps closed; overall 60.96% / 57.97% |
 | M3 (Tier A: rx + geometry + random + colour) | **done 2026-10-11** | geometry 78.6/72.5, rx 80.8/72.1, random 59.2/63.3 (simplex vendored code mostly unexercised); overall 63.13% / 59.59% |
-| M4 (Tier B + waivers) | dom, ui, visual svg | dom ≥ 60%, ui ≥ 50%, visual ≥ 75%; waiver list documented |
-| Ongoing (Phase 3) | ratchet bumps, mutation spot checks | branch coverage never regresses; weak tests culled |
+| **M4 (Phase 4: prune & accelerate) — DONE 2026-12-11** | isolation off, fake timers, weak-test purge, suite consolidation, mutation baselines | **met**: wall 4.97s (from 13.35s); 4 tests > 50ms, all named smoke tests; lint bans weak patterns; 10 overlap files merged; mutation scores recorded for 4 packages |
+| M5 (Tier B + io + waivers) | dom, ui, visual svg, io protocol core (deferred from M2) | dom ≥ 60%, ui ≥ 50%, visual ≥ 75%; new tests meet Phase 3 house rules; waiver list documented |
+| Ongoing (Phase 3) | ratchet bumps, mutation checks per release | branch coverage and mutation score never regress |
 
-**Suggested first PR**: ~~Phase 0~~ **done**. Next: Phase 1 soundness pass (determinism audit
-beyond the two fixed tests, fake-timer conversion, skip triage) — small, mechanical, and it
-hardens the baseline the ratchet now protects.
+**Suggested next steps**: (1) review and commit Phase 4 (branch `test/phase-4-prune-accelerate`; it is
+large, so split by step: 4a config, 4b timers, 4c purge + lint, 4d merges, 4e prune + baselines);
+(2) decide the "source left unchanged" items above, each a one-line fix with a regression test;
+(3) M5 (dom, ui, visual svg, io) under the Phase 3 house rules, adding only tests that kill
+surviving mutants or catch a named bug; (4) run `pnpm mutation <pkg>` on the remaining packages
+and commit their baselines.

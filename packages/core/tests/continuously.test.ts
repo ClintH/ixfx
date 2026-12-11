@@ -14,7 +14,6 @@ describe('core/continuously', () => {
     const fn = vi.fn();
     const c = continuously(fn, 100);
 
-    expect(c).toBeDefined();
     expect(c.runState).toBe('idle');
     expect(c.startCount).toBe(0);
     expect(c.isDisposed).toBe(false);
@@ -135,8 +134,11 @@ describe('core/continuously', () => {
     const fn = vi.fn().mockReturnValue(false); // Return false to stop after first call
     const c = continuously(fn, 0);
 
-    expect(() => c.start()).not.toThrow();
-    // Zero interval is valid, actual behavior depends on environment
+    c.start();
+    vi.advanceTimersByTime(20); // allows for rAF-style (16ms) scheduling
+    // Callback returned false, so it ran exactly once and then stopped
+    expect(fn).toHaveBeenCalledTimes(1);
+    expect(c.runState).toBe('idle');
   });
 
   test('rejects negative interval', () => {

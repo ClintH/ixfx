@@ -1,19 +1,17 @@
-import { describe, test, expect } from 'vitest';
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
 import { timeoutPing } from '../../src/ops/timeout-ping.js';
 import { manual } from '../../src/index.js';
-import { sleep } from '@ixfx/core';
 
 describe('rx/ops/timeout-ping', () => {
-  test('returns same reactive instance', () => {
-    const source = manual<number>();
-    const pinged = timeoutPing(source, { millis: 50 });
-
-    // timeoutPing should return the same source, just with ping behavior added
-    expect(pinged).toBe(source);
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   test('resets timer when value is emitted', async () => {
-    const source = manual<number>();
+    const { source, pings } = pingableSource();
     const pinged = timeoutPing(source, { millis: 100 });
 
     const values: number[] = [];
@@ -21,42 +19,31 @@ describe('rx/ops/timeout-ping', () => {
 
     // Emit value - resets timer
     source.set(1);
-    await sleep(10);
+    await vi.advanceTimersByTimeAsync(99);
     expect(values).toEqual([1]);
+    expect(pings()).toBe(0);
 
-    // Should not have timed out yet
+    // Emit again, 99ms later: timer restarts again, still no ping
     source.set(2);
-    await sleep(60);
+    await vi.advanceTimersByTimeAsync(99);
     expect(values).toEqual([1, 2]);
+    expect(pings()).toBe(0);
 
     // Continue to emit values before timeout
     source.set(3);
-    await sleep(60);
+    await vi.advanceTimersByTimeAsync(99);
     expect(values).toEqual([1, 2, 3]);
-  });
+    expect(pings()).toBe(0);
 
-  test('stops pinging when source is disposed', async () => {
-    const source = manual<number>();
-    const pinged = timeoutPing(source, { millis: 50 });
-
-    const values: number[] = [];
-    pinged.onValue((v) => values.push(v));
-
-    // Emit some values
-    source.set(1);
-    await sleep(10);
-    expect(values).toEqual([1]);
-
-    // Dispose source
-    source.dispose('testing');
-
-    // Source should be disposed
-    expect(source.isDisposed()).toBe(true);
-    expect(pinged.isDisposed()).toBe(true);
+    // Now let it time out: first ping at 100ms, then every 100ms
+    await vi.advanceTimersByTimeAsync(1);
+    expect(pings()).toBe(1);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(pings()).toBe(2);
   });
 
   test('respects abort signal', async () => {
-    const source = manual<number>();
+    const { source, pings } = pingableSource();
     const abortController = new AbortController();
 
     const pinged = timeoutPing(source, { millis: 50, abort: abortController.signal });
@@ -66,23 +53,39 @@ describe('rx/ops/timeout-ping', () => {
 
     // Emit value
     source.set(1);
-    await sleep(10);
+    await vi.advanceTimersByTimeAsync(10);
     expect(values).toEqual([1]);
 
-    // Abort
-    abortController.abort();
+    // Pings while not aborted
+    await vi.advanceTimersByTimeAsync(40);
+    expect(pings()).toBe(1);
 
-    // Source should stop pinging after abort
-    await sleep(100);
-    // No errors should occur
+    // Abort: next scheduled ping is suppressed and no more are scheduled
+    abortController.abort();
+    await vi.advanceTimersByTimeAsync(500);
+    expect(pings()).toBe(1);
+    expect(vi.getTimerCount()).toBe(0);
   });
 
-  test('works with arrays as source', async () => {
-    const source = [1, 2, 3];
-    const pinged = timeoutPing(source, { millis: 50 });
-
-    // Should complete immediately for array source
-    await sleep(10);
-    // Array sources complete quickly
+  test('pings real-timer smoke', async () => {
+    vi.useRealTimers();
+    const { source, pings } = pingableSource();
+    timeoutPing(source, { millis: 5 });
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    expect(pings()).toBeGreaterThanOrEqual(1);
+    source.dispose('done');
   });
 });
+
+/**
+ * Manual reactive that counts calls to ping()
+ */
+function pingableSource() {
+  let count = 0;
+  const source = Object.assign(manual<number>(), {
+    ping() {
+      count++;
+    },
+  });
+  return { source, pings: () => count };
+}

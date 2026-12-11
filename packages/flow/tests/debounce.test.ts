@@ -10,13 +10,6 @@ describe(`flow/debounce`, () => {
     vi.useRealTimers();
   });
 
-  it(`creates debounced function`, () => {
-    const fn = vi.fn();
-    const debounced = debounce(fn, 100);
-
-    expect(typeof debounced).toBe(`function`);
-  });
-
   it(`does not call function immediately`, () => {
     const fn = vi.fn();
     const debounced = debounce(fn, 100);

@@ -23,12 +23,6 @@ it(`holepunch`, () => {
   expect(E.holepunch(items, { start: 5, end: 12 })).toStrictEqual([{ start: 0, end: 1 }, { start: 25, end: 30 }]);
 });
 
-it(`translate`, () => {
-  expect(E.translate({ start: 1, end: 3 }, 2)).toStrictEqual({ start: 3, end: 5 });
-  expect(E.translate({ start: 1, end: 3 }, -2)).toStrictEqual({ start: -1, end: 1 });
-  expect(E.translate({ start: 1, end: 3 }, 0)).toStrictEqual({ start: 1, end: 3 });
-});
-
 it(`applyToPositions`, () => {
   expect(E.applyToPositions({ start: 1, end: 3 }, v => v * 2)).toStrictEqual({ start: 2, end: 6 });
   expect(E.applyToPositions({ start: 1, end: 3 }, v => v - 1)).toStrictEqual({ start: 0, end: 2 });

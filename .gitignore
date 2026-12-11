@@ -19,3 +19,7 @@ npm-debug.log*
 *.strip.json
 docs.json
 node_modules
+
+# Stryker
+.stryker-tmp/
+reports/

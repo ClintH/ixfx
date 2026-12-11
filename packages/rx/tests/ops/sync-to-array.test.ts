@@ -4,30 +4,6 @@ import { manual } from '../../src/index.js';
 import { sleep } from '@ixfx/core';
 
 describe('syncToArray', () => {
-  test('synchronizes multiple sources', async () => {
-    const source1 = manual<number>();
-    const source2 = manual<number>();
-    
-    const synced = syncToArray([source1, source2]);
-    const values: any[] = [];
-    
-    synced.onValue(v => {
-      values.push(v);
-    });
-    
-    source1.set(1);
-    source2.set(2);
-    
-    await sleep(10);
-    
-    expect(values.length).toBeGreaterThan(0);
-    expect(values[0][0]).toBe(1);
-    expect(values[0][1]).toBe(2);
-  });
-
-  test('handles empty source array', async () => {
-    // Empty array behavior may vary based on implementation
-  });
 
   test('emits array with latest values', async () => {
     const source1 = manual<number>();
@@ -46,94 +22,35 @@ describe('syncToArray', () => {
     source2.set(200);
     await sleep(10);
     
-    expect(values.length).toBeGreaterThanOrEqual(2);
-    expect(values[0][0]).toBe(10);
-    expect(values[0][1]).toBe(20);
-    expect(values[1][0]).toBe(100);
-    expect(values[1][1]).toBe(200);
+    expect(values).toEqual([[10, 20], [100, 200]]);
   });
 
-  test('handles single source', async () => {
-    const source = manual<number>();
-    const synced = syncToArray([source]);
-    const values: any[] = [];
-    
-    synced.onValue(v => values.push(v));
-    
-    source.set(42);
-    await sleep(10);
-    
-    expect(values.length).toBeGreaterThan(0);
-    expect(values[0][0]).toBe(42);
-  });
-
-  test('handles source disposal', async () => {
-    // Source disposal behavior may need implementation-specific handling
-  });
-
-  test('maintains source order', async () => {
-    const source1 = manual<number>();
-    const source2 = manual<string>();
-    const source3 = manual<boolean>();
-    
-    const synced = syncToArray([source1, source2, source3]);
-    const values: any[] = [];
-    
-    synced.onValue(v => values.push(v));
-    
-    source1.set(1);
-    source2.set('a');
-    source3.set(true);
-    
-    await sleep(10);
-    
-    expect(values[0][0]).toBe(1);
-    expect(values[0][1]).toBe('a');
-    expect(values[0][2]).toBe(true);
-  });
-
-  test('waits for all sources before emitting', async () => {
+  test('disposes when a source completes (default onSourceDone: break)', async () => {
     const source1 = manual<number>();
     const source2 = manual<number>();
-    
     const synced = syncToArray([source1, source2]);
-    const values: any[] = [];
-    
-    synced.onValue(v => values.push(v));
-    
-    // Only set first source - should not emit yet
-    source1.set(1);
-    await sleep(10);
-    
-    expect(values.length).toBe(0);
-    
-    // Set second source - now should emit
-    source2.set(2);
-    await sleep(10);
-    
-    expect(values.length).toBe(1);
-    expect(values[0][0]).toBe(1);
-    expect(values[0][1]).toBe(2);
-  });
+    synced.onValue(() => {});
 
-  test('tracks disposed state', async () => {
-    const source1 = manual<number>();
-    const source2 = manual<number>();
-    
-    const synced = syncToArray([source1, source2]);
-    
-    source1.set(1);
-    source2.set(2);
+    source1.dispose('test');
     await sleep(10);
-    
-    expect(synced.isDisposed()).toBe(false);
-    
-    synced.dispose('test');
-    
+
     expect(synced.isDisposed()).toBe(true);
   });
 
-  test('supports onSourceDone option', async () => {
-    // onSourceDone option behavior needs verification
+  test('onSourceDone: allow keeps emitting from remaining sources', async () => {
+    const source1 = manual<number>();
+    const source2 = manual<number>();
+    const synced = syncToArray([source1, source2], { onSourceDone: 'allow' });
+    const values: any[] = [];
+    synced.onValue(v => values.push(v));
+
+    source1.set(1);
+    source1.dispose('test');
+    await sleep(10);
+    expect(synced.isDisposed()).toBe(false);
+
+    source2.set(2);
+    await sleep(10);
+    expect(values).toEqual([[undefined, 2]]);
   });
 });

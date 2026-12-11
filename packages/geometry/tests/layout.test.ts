@@ -2,10 +2,6 @@ import { describe, test, expect } from 'vitest';
 import { CirclePacking, circleRings } from '../src/layout.js';
 
 describe('layout/circle-packing', () => {
-  test('random throws on non-array input', () => {
-    // @ts-expect-error - testing invalid input
-    expect(() => CirclePacking.random('not an array', { x: 0, y: 0, radius: 10 })).toThrow();
-  });
 
   test('random places circles in container', () => {
     const circles = [
@@ -18,10 +14,17 @@ describe('layout/circle-packing', () => {
     
     expect(result).toBeInstanceOf(Array);
     // All circles should be positioned
+    expect(result.map(c => c.radius)).toEqual([5, 3, 2]);
     for (const c of result) {
-      expect(c.x).toBeDefined();
-      expect(c.y).toBeDefined();
-      expect(c.radius).toBeDefined();
+      // Fully inside container
+      expect(Math.hypot(c.x, c.y) + c.radius).toBeLessThanOrEqual(20 + 1e-9);
+    }
+    // No overlaps
+    for (let i = 0; i < result.length; i++) {
+      for (let j = i + 1; j < result.length; j++) {
+        const d = Math.hypot(result[i].x - result[j].x, result[i].y - result[j].y);
+        expect(d).toBeGreaterThanOrEqual(result[i].radius + result[j].radius);
+      }
     }
   });
 

@@ -6,33 +6,6 @@ import { MapOfSimpleMutable } from '../../src/map/map-of-simple-mutable.js';
 import { firstEntry, longestEntry, firstEntryByValue, cloneShallow, equals } from '../../src/map/map-multi-fns.js';
 
 describe(`NumberMap`, () => {
-  test(`default value is 0`, () => {
-    const map = new NumberMap<string>();
-    expect(map.get('missing')).toBe(0);
-    expect(map.get('alsoMissing')).toBe(0);
-  });
-
-  test(`custom default value`, () => {
-    const map = new NumberMap<string>(100);
-    expect(map.get('missing')).toBe(100);
-    expect(map.get('another')).toBe(100);
-  });
-
-  test(`set and get values`, () => {
-    const map = new NumberMap<string>();
-    map.set('a', 10);
-    map.set('b', 20);
-    expect(map.get('a')).toBe(10);
-    expect(map.get('b')).toBe(20);
-  });
-
-  test(`add method`, () => {
-    const map = new NumberMap<string>();
-    expect(map.add('a')).toBe(1);
-    expect(map.add('a')).toBe(2);
-    expect(map.add('a', 5)).toBe(7);
-    expect(map.add('b', 10)).toBe(10);
-  });
 
   test(`multiply method`, () => {
     const map = new NumberMap<string>();
@@ -62,27 +35,6 @@ describe(`NumberMap`, () => {
     expect(map.reset('a')).toBe(50);
     expect(map.get('a')).toBe(50);
   });
-
-  test(`extends Map`, () => {
-    const map = new NumberMap<string>();
-    map.set('a', 10);
-    expect(map instanceof Map).toBe(true);
-  });
-
-  test(`has method`, () => {
-    const map = new NumberMap<string>();
-    map.set('a', 10);
-    expect(map.has('a')).toBe(true);
-    expect(map.has('b')).toBe(false);
-  });
-
-  test(`delete method from Map`, () => {
-    const map = new NumberMap<string>();
-    map.set('a', 10);
-    map.delete('a');
-    expect(map.has('a')).toBe(false);
-    expect(map.get('a')).toBe(0);
-  });
 });
 
 describe(`MapOfSimpleBase`, () => {
@@ -90,23 +42,6 @@ describe(`MapOfSimpleBase`, () => {
     const base = new MapOfSimpleBase<number>();
     expect(base.isEmpty).toBe(true);
     expect(base.lengthKeys).toBe(0);
-  });
-
-  test(`constructor with initial data`, () => {
-    const base = new MapOfSimpleBase<number>(undefined, undefined, [
-      ['key1', [1, 2, 3]],
-      ['key2', [4, 5]]
-    ]);
-    expect(base.count('key1')).toBe(3);
-    expect(base.count('key2')).toBe(2);
-  });
-
-  test(`has method`, () => {
-    const base = new MapOfSimpleBase<number>(undefined, undefined, [
-      ['exists', [1]]
-    ]);
-    expect(base.has('exists')).toBe(true);
-    expect(base.has('notExists')).toBe(false);
   });
 
   test(`hasKeyValue method`, () => {
@@ -118,27 +53,6 @@ describe(`MapOfSimpleBase`, () => {
     expect(base.hasKeyValue('notKey', 1)).toBe(false);
   });
 
-  test(`count method`, () => {
-    const base = new MapOfSimpleBase<number>(undefined, undefined, [
-      ['key', [1, 2, 3]]
-    ]);
-    expect(base.count('key')).toBe(3);
-    expect(base.count('missing')).toBe(0);
-  });
-
-  test(`keys iterator`, () => {
-    const base = new MapOfSimpleBase<number>(undefined, undefined, [
-      ['a', [1]],
-      ['b', [2]],
-      ['c', [3]]
-    ]);
-    const keys = [...base.keys()];
-    expect(keys).toContain('a');
-    expect(keys).toContain('b');
-    expect(keys).toContain('c');
-    expect(keys.length).toBe(3);
-  });
-
   test(`valuesFlat iterator`, () => {
     const base = new MapOfSimpleBase<number>(undefined, undefined, [
       ['a', [1, 2]],
@@ -146,38 +60,6 @@ describe(`MapOfSimpleBase`, () => {
     ]);
     const values = [...base.valuesFlat()];
     expect(values).toEqual([1, 2, 3, 4]);
-  });
-
-  test(`entriesFlat iterator`, () => {
-    const base = new MapOfSimpleBase<number>(undefined, undefined, [
-      ['a', [1, 2]],
-      ['b', [3]]
-    ]);
-    const entries = [...base.entriesFlat()];
-    expect(entries).toEqual([
-      ['a', 1],
-      ['a', 2],
-      ['b', 3]
-    ]);
-  });
-
-  test(`entries iterator`, () => {
-    const base = new MapOfSimpleBase<number>(undefined, undefined, [
-      ['a', [1, 2]],
-      ['b', [3]]
-    ]);
-    const entries = [...base.entries()];
-    expect(entries.length).toBe(2);
-    expect(entries[0]).toEqual(['a', [1, 2]]);
-    expect(entries[1]).toEqual(['b', [3]]);
-  });
-
-  test(`valuesFor iterator`, () => {
-    const base = new MapOfSimpleBase<number>(undefined, undefined, [
-      ['key', [1, 2, 3]]
-    ]);
-    const values = [...base.valuesFor('key')];
-    expect(values).toEqual([1, 2, 3]);
   });
 
   test(`valuesFor for missing key`, () => {
@@ -202,12 +84,6 @@ describe(`MapOfSimpleBase`, () => {
     ]);
     const arr = base.getRawArray('key');
     expect(arr).toEqual([1, 2]);
-  });
-
-  test(`getRawArray for missing key`, () => {
-    const base = new MapOfSimpleBase<number>();
-    const arr = base.getRawArray('missing');
-    expect(arr).toBeUndefined();
   });
 
   test(`debugString method`, () => {
@@ -238,11 +114,6 @@ describe(`MapOfSimple (immutable)`, () => {
     expect(original.isEmpty).toBe(true);
     expect(updated.isEmpty).toBe(false);
     expect(updated.count('1')).toBe(1);
-  });
-
-  test(`addKeyedValues`, () => {
-    const m = ofSimple<number>().addKeyedValues('test', 1, 2, 3);
-    expect(m.count('test')).toBe(3);
   });
 
   test(`addBatch`, () => {
@@ -357,8 +228,7 @@ describe(`map-multi-fns`, () => {
       ]);
       
       const entry = firstEntry(map, (v) => v === 3);
-      expect(entry).toBeDefined();
-      expect(entry![0]).toBe('b');
+      expect(entry?.[0]).toBe('b');
     });
 
     test(`returns undefined when not found`, () => {
@@ -379,17 +249,7 @@ describe(`map-multi-fns`, () => {
       ]);
       
       const entry = firstEntryByValue(map, 3);
-      expect(entry).toBeDefined();
-      expect(entry![0]).toBe('b');
-    });
-
-    test(`returns undefined when value not found`, () => {
-      const map = new MapOfSimpleBase<number>(undefined, undefined, [
-        ['a', [1, 2]]
-      ]);
-      
-      const entry = firstEntryByValue(map, 99);
-      expect(entry).toBeUndefined();
+      expect(entry?.[0]).toBe('b');
     });
   });
 
@@ -402,8 +262,7 @@ describe(`map-multi-fns`, () => {
       ]);
       
       const entry = longestEntry(map);
-      expect(entry).toBeDefined();
-      expect(entry![0]).toBe('long');
+      expect(entry?.[0]).toBe('long');
     });
 
     test(`returns undefined for empty map`, () => {

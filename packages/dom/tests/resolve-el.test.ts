@@ -75,19 +75,13 @@ describe('resolve-el', () => {
       
       const result = resolveElementTry('#test');
       
-      expect(result.success).toBe(true);
-      if (result.success) {
-        expect(result.value).toBe(mockElement);
-      }
+      expect(result).toEqual({ success: true, value: mockElement });
     });
 
     test('returns success when element passed directly', () => {
       const result = resolveElementTry(mockElement);
       
-      expect(result.success).toBe(true);
-      if (result.success) {
-        expect(result.value).toBe(mockElement);
-      }
+      expect(result).toEqual({ success: true, value: mockElement });
     });
 
     test('returns failure when selector does not match', () => {
@@ -95,28 +89,19 @@ describe('resolve-el', () => {
       
       const result = resolveElementTry('#nonexistent');
       
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.error).toContain("did not match anything");
-      }
+      expect(result).toMatchObject({ success: false, error: expect.stringContaining("did not match anything") });
     });
 
     test('returns failure for null input', () => {
       const result = resolveElementTry(null);
       
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.error).toContain('null');
-      }
+      expect(result).toMatchObject({ success: false, error: expect.stringContaining('null') });
     });
 
     test('returns failure for undefined input', () => {
       const result = resolveElementTry(undefined);
       
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.error).toContain('undefined');
-      }
+      expect(result).toMatchObject({ success: false, error: expect.stringContaining('undefined') });
     });
 
     test('provides helpful error for id-like strings', () => {
@@ -124,10 +109,7 @@ describe('resolve-el', () => {
       
       const result = resolveElementTry('myId');
       
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.error).toContain("Did you mean '#myId?");
-      }
+      expect(result).toMatchObject({ success: false, error: expect.stringContaining("Did you mean '#myId?") });
     });
 
     test('provides standard error for selector strings', () => {
@@ -135,10 +117,7 @@ describe('resolve-el', () => {
       
       const result = resolveElementTry('#myId');
       
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.error).toContain("Try '#id'");
-      }
+      expect(result).toMatchObject({ success: false, error: expect.stringContaining("Try '#id'") });
     });
   });
 

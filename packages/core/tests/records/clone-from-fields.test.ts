@@ -25,7 +25,7 @@ describe(`records/clone-from-fields`, () => {
       const source = { name: `test`, method: () => {} };
       const result = cloneFromFields(source);
       expect(result.name).toBe(`test`);
-      expect(typeof result.method).toBe(`function`);
+      expect(result.method).toBe(source.method);
     });
 
     test(`handles empty object`, () => {

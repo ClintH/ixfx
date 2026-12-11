@@ -156,6 +156,12 @@ test('float', () => {
 });
 
 test(`boolean`, () => {
-  expect(typeof boolean()).toBe(`boolean`);
-
+  // Default: true when random source > 0.5
+  expect(boolean({ source: () => 0.9 })).toBe(true);
+  expect(boolean({ source: () => 0.1 })).toBe(false);
+  expect(boolean({ source: () => 0.5 })).toBe(false); // threshold is exclusive
+  expect(boolean({ source: () => 0.5, threshold: 0.2 })).toBe(true);
+  // Unseeded: produces both values
+  const seen = new Set(repeat(200, () => boolean()));
+  expect(seen.size).toBe(2);
 })

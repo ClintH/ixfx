@@ -1,26 +1,6 @@
 import { expect, it } from 'vitest';
 import { NumberMap } from '../../src/map/number-map.js';
 
-it(`missing keys return the default value`, () => {
-  const map = new NumberMap<string>();
-  expect(map.get(`missing`)).toBe(0);
-  expect(map.has(`missing`)).toBe(false);
-
-  const custom = new NumberMap<string>(10);
-  expect(custom.get(`missing`)).toBe(10);
-});
-
-it(`add accumulates`, () => {
-  const map = new NumberMap<string>();
-  expect(map.add(`a`)).toBe(1);
-  expect(map.add(`a`)).toBe(2);
-  expect(map.add(`a`, 10)).toBe(12);
-
-  // From a non-zero default
-  const custom = new NumberMap<string>(5);
-  expect(custom.add(`b`)).toBe(6);
-});
-
 it(`multiply and divide`, () => {
   const map = new NumberMap<string>();
   map.set(`a`, 3);
@@ -31,13 +11,6 @@ it(`multiply and divide`, () => {
   // Missing keys act on the default value
   expect(map.multiply(`missing`, 2)).toBe(0);
   expect(map.divide(`missing`, 2)).toBe(0);
-});
-
-it(`reset returns key to default`, () => {
-  const map = new NumberMap<string>(7);
-  map.set(`a`, 100);
-  expect(map.reset(`a`)).toBe(7);
-  expect(map.get(`a`)).toBe(7);
 });
 
 it(`mapValue transforms all values`, () => {

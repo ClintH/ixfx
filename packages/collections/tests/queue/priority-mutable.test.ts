@@ -2,20 +2,6 @@ import { describe, test, expect } from 'vitest';
 import { PriorityMutable, priority } from '../../src/queue/priority-mutable.js';
 
 describe('collections/queue/priority-mutable', () => {
-  describe('constructor', () => {
-    test('creates empty priority queue', () => {
-      const pq = new PriorityMutable<string>();
-      expect(pq.length).toBe(0);
-      expect(pq.isEmpty).toBe(true);
-    });
-
-    test('creates with custom equality function', () => {
-      const pq = new PriorityMutable<string>({
-        eq: (a, b) => a.item.toLowerCase() === b.item.toLowerCase()
-      });
-      expect(pq).toBeInstanceOf(PriorityMutable);
-    });
-  });
 
   describe('basic operations', () => {
     test('enqueue and dequeue by priority', () => {
@@ -37,33 +23,10 @@ describe('collections/queue/priority-mutable', () => {
   });
 
   describe('enqueueWithPriority()', () => {
-    test('adds item with priority', () => {
-      const pq = new PriorityMutable<string>();
-      pq.enqueueWithPriority('hello', 5);
-      
-      expect(pq.length).toBe(1);
-      expect(pq.isEmpty).toBe(false);
-    });
 
     test('throws for negative priority', () => {
       const pq = new PriorityMutable<string>();
       expect(() => pq.enqueueWithPriority('hello', -1)).toThrow();
-    });
-
-    test('accepts zero priority', () => {
-      const pq = new PriorityMutable<string>();
-      // Zero is allowed, only negative values throw
-      pq.enqueueWithPriority('hello', 0);
-      expect(pq.length).toBe(1);
-    });
-
-    test('adds multiple items', () => {
-      const pq = new PriorityMutable<string>();
-      pq.enqueueWithPriority('low', 1);
-      pq.enqueueWithPriority('medium', 5);
-      pq.enqueueWithPriority('high', 10);
-      
-      expect(pq.length).toBe(3);
     });
   });
 
@@ -83,24 +46,9 @@ describe('collections/queue/priority-mutable', () => {
       const pq = new PriorityMutable<string>();
       expect(pq.dequeueMax()).toBeUndefined();
     });
-
-    test('removes item from queue', () => {
-      const pq = new PriorityMutable<string>();
-      pq.enqueueWithPriority('item', 5);
-      
-      pq.dequeueMax();
-      expect(pq.length).toBe(0);
-    });
   });
 
   describe('dequeueMin()', () => {
-    test('returns item when queue not empty', () => {
-      const pq = new PriorityMutable<string>();
-      pq.enqueueWithPriority('item', 5);
-      
-      expect(pq.dequeueMin()).toBe('item');
-      expect(pq.length).toBe(0);
-    });
 
     test('returns lowest priority item and removes it', () => {
       const pq = new PriorityMutable<string>();
@@ -221,7 +169,10 @@ describe('collections/queue/priority-mutable', () => {
       
       // Verify priority was updated
       const maxItem = pq.peekMax();
-      expect(maxItem).toBeDefined();
+      // The matched entry is replaced (not duplicated) by the new item at the new priority
+      expect(maxItem).toBe('hello');
+      expect(pq.length).toBe(1);
+      expect(pq.peek?.priority).toBe(10);
     });
   });
 
@@ -238,29 +189,6 @@ describe('collections/queue/priority-mutable', () => {
   });
 
   describe('inheritance from QueueMutable', () => {
-    test('has enqueue method', () => {
-      const pq = new PriorityMutable<string>();
-      pq.enqueue({ item: 'test', priority: 5 });
-      expect(pq.length).toBe(1);
-    });
-
-    test('has dequeue method', () => {
-      const pq = new PriorityMutable<string>();
-      pq.enqueueWithPriority('test', 5);
-      
-      const result = pq.dequeue();
-      expect(result).toBeDefined();
-    });
-
-    test('has peek method', () => {
-      const pq = new PriorityMutable<string>();
-      pq.enqueueWithPriority('test', 5);
-      
-      const result = pq.peek;
-      expect(result).toBeDefined();
-      expect(result?.item).toBe('test');
-      expect(result?.priority).toBe(5);
-    });
 
     test('has clear method', () => {
       const pq = new PriorityMutable<string>();
@@ -268,15 +196,6 @@ describe('collections/queue/priority-mutable', () => {
       pq.clear();
       
       expect(pq.length).toBe(0);
-    });
-
-    test('has removeWhere method', () => {
-      const pq = new PriorityMutable<string>();
-      pq.enqueueWithPriority('test1', 5);
-      pq.enqueueWithPriority('test2', 10);
-      
-      pq.removeWhere(item => item.item === 'test1');
-      expect(pq.length).toBe(1);
     });
   });
 });

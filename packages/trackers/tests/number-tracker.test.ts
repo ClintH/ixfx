@@ -163,7 +163,6 @@ describe('NumberTracker', () => {
       tracker.seen(10);
       
       const elapsed = tracker.elapsed;
-      expect(typeof elapsed).toBe('number');
       expect(elapsed).toBeGreaterThanOrEqual(0);
     });
   });

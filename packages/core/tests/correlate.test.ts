@@ -95,9 +95,7 @@ describe('core/correlate', () => {
       const idA = result.find(r => r.id === 'a');
       const idB = result.find(r => r.id === 'b');
 
-      expect(idA).toBeDefined();
       expect(idA!.x).toBe(101);
-      expect(idB).toBeDefined();
       expect(idB!.x).toBe(201);
     });
 
@@ -207,11 +205,6 @@ describe('core/correlate', () => {
       return 100 - dist; // Positive score for close items
     };
 
-    test('creates aligner function', () => {
-      const aligner = alignById(distanceSimilarity);
-      expect(typeof aligner).toBe('function');
-    });
-
     test('maintains state between calls', () => {
       const aligner = alignById(distanceSimilarity);
 
@@ -257,7 +250,7 @@ describe('core/correlate', () => {
       ];
       
       const result = aligner(firstData);
-      expect(result).toHaveLength(1);
+      expect(result).toEqual([{ id: 'a', x: 100, y: 100 }]);
     });
 
     test('returns new array each time', () => {

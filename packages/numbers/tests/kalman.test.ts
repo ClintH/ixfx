@@ -35,10 +35,11 @@ describe('kalman', () => {
       results.push(kf.filter(12));
       results.push(kf.filter(13));
       
+      // Hand-computed with R=Q=1: gain 2/3, 5/8, 0.619...
       expect(results[0]).toBe(10);
-      expect(typeof results[1]).toBe('number');
-      expect(typeof results[2]).toBe('number');
-      expect(typeof results[3]).toBe('number');
+      expect(results[1]).toBeCloseTo(10.66667, 4);
+      expect(results[2]).toBeCloseTo(11.5, 4);
+      expect(results[3]).toBeCloseTo(12.42857, 4);
     });
 
     test('smooths noisy data', () => {
@@ -57,8 +58,7 @@ describe('kalman', () => {
     test('predict returns predicted value', () => {
       const kf = new Kalman1dFilter();
       kf.filter(10);
-      const prediction = kf.predict();
-      expect(typeof prediction).toBe('number');
+      expect(kf.predict()).toBe(10); // A * x
     });
 
     test('predict with control input', () => {
@@ -72,16 +72,14 @@ describe('kalman', () => {
       const kf = new Kalman1dFilter();
       kf.filter(10);
       const uncertainty = kf.uncertainty();
-      expect(typeof uncertainty).toBe('number');
-      expect(uncertainty).toBeGreaterThan(0);
+      expect(uncertainty).toBe(2); // A*cov*A + R = 1 + 1
     });
 
     test('lastMeasurement returns last filtered value', () => {
       const kf = new Kalman1dFilter();
       kf.filter(10);
       const lastResult = kf.filter(20);
-      // lastMeasurement returns the internal state which may be adjusted by the filter
-      expect(typeof kf.lastMeasurement()).toBe('number');
+      expect(lastResult).toBeCloseTo(16.66667, 4); // 10 + 2/3 * (20 - 10)
       expect(kf.lastMeasurement()).toBe(lastResult);
     });
 
@@ -111,25 +109,23 @@ describe('kalman', () => {
       results.push(kf.filter(-12));
       
       expect(results[0]).toBe(-10);
-      expect(typeof results[1]).toBe('number');
+      expect(results[1]).toBeCloseTo(-10.66667, 4);
+      expect(results[2]).toBeCloseTo(-11.5, 4);
     });
   });
 
   describe('kalman1dFilter factory', () => {
-    test('creates filter function', () => {
-      const filter = kalman1dFilter();
-      expect(typeof filter).toBe('function');
-    });
-
     test('filter function works', () => {
       const filter = kalman1dFilter();
       expect(filter(10)).toBe(10);
-      expect(typeof filter(11)).toBe('number');
+      expect(filter(11)).toBeCloseTo(10.66667, 4);
     });
 
     test('accepts options', () => {
       const filter = kalman1dFilter({ r: 0.5, q: 0.3 });
       expect(filter(10)).toBe(10);
+      // predCov = 0.3 + 0.5 = 0.8, K = 0.8/1.1; x = 10 + K*(11-10)
+      expect(filter(11)).toBeCloseTo(10.72727, 4);
     });
 
     test('accepts control input', () => {
@@ -137,7 +133,8 @@ describe('kalman', () => {
       filter(10);
       // Second call with control input
       const result = filter(10, 5);
-      expect(typeof result).toBe('number');
+      // predicted 10 + 1*5 = 15, K = 2/3: 15 + 2/3 * (10 - 15)
+      expect(result).toBeCloseTo(11.66667, 4);
     });
   });
 });

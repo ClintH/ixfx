@@ -173,7 +173,7 @@ describe(`conversion - toStringFirst`, () => {
   test(`converts structured colour to string`, () => {
     const hsl = Colour.HslSpace.scalar(0, 1, 0.5, 1);
     const result = Colour.toStringFirst(hsl);
-    expect(typeof result).toBe(`string`);
+    expect(result).toBe(`hsl(0deg 100% 50%)`);
   });
 });
 
@@ -234,12 +234,12 @@ describe(`conversion - convert`, () => {
 describe(`conversion - convertToString`, () => {
   test(`converts to string`, () => {
     const result = Colour.convertToString(`red`, `hsl-scalar`);
-    expect(typeof result).toBe(`string`);
+    expect(result).toBe(`hsl(0deg 100% 50%)`);
   });
 
   test(`converts oklch to string`, () => {
     const result = Colour.convertToString(`red`, `oklch-scalar`);
-    expect(typeof result).toBe(`string`);
+    expect(result).toBe(`oklch(0.628 0.258 29.235)`);
   });
 });
 

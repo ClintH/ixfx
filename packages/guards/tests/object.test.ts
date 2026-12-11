@@ -9,9 +9,7 @@ test('isPlainObjectOrPrimitive', () => {
   expect(testPlainObjectOrPrimitive(undefined).success).toBeFalsy();
   expect(testPlainObjectOrPrimitive(null).success).toBeFalsy();
   expect(testPlainObjectOrPrimitive(Number).success).toBeFalsy();
-  if (typeof window !== `undefined`) {
-    expect(testPlainObjectOrPrimitive(window).success).toBeFalsy();
-  }
+  expect(testPlainObjectOrPrimitive({ [Symbol.toStringTag]: `Window` }).success).toBeFalsy();
 
 });
 
@@ -21,9 +19,9 @@ test('isPlainObject', () => {
   expect(testPlainObject(`hello`).success).toBeFalsy();
   expect(testPlainObject(10).success).toBeFalsy();
   expect(testPlainObject(Number).success).toBeFalsy();
-  if (typeof window !== `undefined`) {
-    expect(testPlainObject(window).success).toBeFalsy();
-  }
+  // Host-like objects (carry Symbol.toStringTag) are not plain; don't depend on a global window existing
+  expect(testPlainObject({ [Symbol.toStringTag]: `Window` }).success).toBeFalsy();
+  expect(testPlainObject(new Map()).success).toBeFalsy();
   expect(testPlainObject({ hello: `there` }).success).toBeTruthy();
 
 });

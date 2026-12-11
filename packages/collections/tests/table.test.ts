@@ -66,13 +66,11 @@ test(`immutability`, () => {
   const t = initTable();
   const r1 = t.row(1);
   expect(r1).not.toBeUndefined();
-  if (typeof r1 !== `undefined`) {
-    for (let index = 0; index < r1.length; index++) {
-      // @ts-expect-error asdfasf  asdf 
-      r1[ index ] = `xx`;
-    }
-    expect(t.get(1, 1)).toBe(`b-b`);
+  for (let index = 0; index < r1!.length; index++) {
+    // @ts-expect-error row must be a read-only copy
+    r1![ index ] = `xx`;
   }
+  expect(t.get(1, 1)).toBe(`b-b`);
 });
 
 test(`adding-rows`, () => {

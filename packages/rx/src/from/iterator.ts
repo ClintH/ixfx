@@ -73,6 +73,8 @@ export function iterator<V>(source: IterableIterator<V> | V[] | AsyncIterableIte
   const onExternalSignal = () => {
     log(`onExternalSignal`);
     ourAc?.abort(options.signal?.reason);
+    // eslint-disable-next-line ts/no-use-before-define
+    events.dispose(`Signalled (${ options.signal?.reason })`);
   };
   if (options.signal) {
     options.signal.addEventListener(`abort`, onExternalSignal, { once: true });

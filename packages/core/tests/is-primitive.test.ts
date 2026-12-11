@@ -49,14 +49,6 @@ describe('isPrimitive', () => {
   test('returns false for symbols', () => {
     expect(isPrimitive(Symbol('test'))).toBe(false);
   });
-
-  test('works as type guard', () => {
-    const value: unknown = 42;
-    if (isPrimitive(value)) {
-      // TypeScript should narrow to Primitive type
-      expect(typeof value).toBe('number');
-    }
-  });
 });
 
 describe('isPrimitiveOrObject', () => {
@@ -89,13 +81,5 @@ describe('isPrimitiveOrObject', () => {
 
   test('returns false for symbols', () => {
     expect(isPrimitiveOrObject(Symbol('test'))).toBe(false);
-  });
-
-  test('works as type guard', () => {
-    const value: unknown = { foo: 'bar' };
-    if (isPrimitiveOrObject(value)) {
-      // TypeScript should narrow to PrimitiveOrObject type
-      expect(typeof value).toBe('object');
-    }
   });
 });

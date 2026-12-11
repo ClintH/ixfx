@@ -15,7 +15,7 @@ test('isAsyncIterable', () => {
 
 });
 
-test('isAsyncIterable', () => {
+test('isIterable', () => {
   expect(N.isIterable([ 1, 2, 3 ])).toBeTruthy();
 
   expect(N.isIterable(`hello`)).toBeFalsy();

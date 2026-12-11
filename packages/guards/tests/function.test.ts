@@ -37,57 +37,34 @@ describe('guards/function', () => {
       const obj = { call: () => {} };
       expect(isFunction(obj)).toBe(false);
     });
-
-    test('works as type guard', () => {
-      const value: unknown = () => 'test';
-      if (isFunction(value)) {
-        // TypeScript should know value is callable here
-        expect(typeof value).toBe('function');
-      }
-    });
   });
 
   describe('functionTest', () => {
     test('returns success for functions', () => {
       const fn = () => 42;
       const result = functionTest(fn);
-      expect(result.success).toBe(true);
-      if (result.success) {
-        expect(result.value).toBe(fn);
-      }
+      expect(result).toEqual({ success: true, value: fn });
     });
 
     test('returns error for undefined', () => {
       const result = functionTest(undefined);
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.error).toContain('undefined');
-      }
+      expect(result).toMatchObject({ success: false, error: expect.stringContaining('undefined') });
     });
 
     test('returns error for null', () => {
       const result = functionTest(null);
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.error).toContain('null');
-      }
+      expect(result).toMatchObject({ success: false, error: expect.stringContaining('null') });
     });
 
     test('returns error for non-function types', () => {
       const result = functionTest(42, 'myCallback');
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.error).toContain('myCallback');
-        expect(result.error).toContain('number');
-      }
+      expect(result).toMatchObject({ success: false, error: expect.stringContaining('myCallback') });
+      expect(result).toMatchObject({ success: false, error: expect.stringContaining('number') });
     });
 
     test('returns error for objects', () => {
       const result = functionTest({});
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.error).toContain('object');
-      }
+      expect(result).toMatchObject({ success: false, error: expect.stringContaining('object') });
     });
 
     test('accepts async functions', () => {
@@ -104,18 +81,12 @@ describe('guards/function', () => {
 
     test('uses default parameter name', () => {
       const result = functionTest(42);
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.error).toContain('?');
-      }
+      expect(result).toMatchObject({ success: false, error: expect.stringContaining('?') });
     });
 
     test('includes custom parameter name in error', () => {
       const result = functionTest('not a function', 'handler');
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.error).toContain('handler');
-      }
+      expect(result).toMatchObject({ success: false, error: expect.stringContaining('handler') });
     });
   });
 });

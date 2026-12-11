@@ -1,7 +1,20 @@
-import { describe, test, expect } from 'vitest';
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
 import { addToArray } from '../../src/chain/add-to-array.js';
 import { asCallback } from '../../src/chain/as-callback.js';
 import { timestamp } from '../../src/chain/from/ticks.js';
+
+/**
+ * Reads an async generator to completion, driving fake timers
+ */
+async function drain<T>(gen: AsyncGenerator<T>): Promise<T[]> {
+  const pending = (async () => {
+    const results: T[] = [];
+    for await (const v of gen) results.push(v);
+    return results;
+  })();
+  await vi.runAllTimersAsync();
+  return pending;
+}
 
 describe('chain remaining files', () => {
   describe('addToArray', () => {
@@ -114,29 +127,27 @@ describe('chain remaining files', () => {
   });
 
   describe('timestamp', () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
     test('generates timestamps with elapsed time', async () => {
       const source = timestamp({ interval: 10, loops: 3 });
-      const results: number[] = [];
-      
-      for await (const v of source()) {
-        results.push(v as number);
-      }
-      
-      expect(results).toHaveLength(3);
-      expect(results[0]).toBeGreaterThanOrEqual(0);
+      const results = await drain(source());
+
+      // Sleep compensates for drift, so stamps are exact multiples of interval
+      expect(results).toEqual([0, 10, 20]);
     });
 
     test('generates clock time when asClockTime is true', async () => {
+      const start = Date.now();
       const source = timestamp({ interval: 10, loops: 2, asClockTime: true });
-      const results: number[] = [];
-      
-      for await (const v of source()) {
-        results.push(v);
-      }
-      
-      expect(results).toHaveLength(2);
-      // Should be actual timestamps (large numbers)
-      expect(results[0]).toBeGreaterThan(1700000000000);
+      const results = await drain(source());
+
+      expect(results).toEqual([start, start + 10]);
     });
 
     test('has correct _type and _name', () => {
@@ -146,28 +157,20 @@ describe('chain remaining files', () => {
     });
 
     test('respects elapsed option', async () => {
-      const start = Date.now();
+      const start0 = Date.now();
       const source = timestamp({ interval: 50, elapsed: 100 });
-      const results: number[] = [];
-      
-      for await (const v of source()) {
-        results.push(v);
-      }
-      
-      const elapsed = Date.now() - start;
-      // Should stop after ~100ms
-      expect(elapsed).toBeLessThan(300);
+      const results = await drain(source());
+
+      // Stops once 100ms has elapsed
+      expect(results).toEqual([0, 50]);
+      expect(Date.now() - start0).toBe(100);
     });
 
     test('respects loops option', async () => {
       const source = timestamp({ interval: 1, loops: 5 });
-      const results: number[] = [];
-      
-      for await (const v of source()) {
-        results.push(v);
-      }
-      
-      expect(results).toHaveLength(5);
+      const results = await drain(source());
+
+      expect(results).toEqual([0, 1, 2, 3, 4]);
     });
   });
 });

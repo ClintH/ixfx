@@ -121,7 +121,10 @@ describe('flow/req-resp-match', () => {
       const request: TestRequest = { id: 'req-1', data: 'test' };
       matcher.requestAndForget(request);
 
-      // Should not throw or return anything
+      // Request is now pending, so a matching response is accepted
+      expect(matcher.response({ id: 'req-1', result: 'ok' }, false)).toBe(true);
+      // ...but only once (default is to throw on unmatched response)
+      expect(() => matcher.response({ id: 'req-1', result: 'ok' }, false)).toThrow(/Unmatched response/);
     });
 
     test('throws on duplicate request id', () => {

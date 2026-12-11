@@ -1,7 +1,15 @@
-import { assert, expect, describe, test, vi } from "vitest";
+import { expect, describe, test, vi, beforeEach, afterEach } from "vitest";
 import { SyncWait } from "../src/sync-wait.js";
 
 describe('SyncWait', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   test('basic signal and wait', async () => {
     const sw = new SyncWait();
     let signalled = false;
@@ -10,15 +18,19 @@ describe('SyncWait', () => {
       sw.signal();
     }, 10);
 
-    await sw.forSignal();
+    const waiting = sw.forSignal();
+    await vi.advanceTimersByTimeAsync(9);
+    expect(signalled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    await waiting;
     expect(signalled).toBe(true);
   });
 
   test('signal before wait resolves immediately', async () => {
     const sw = new SyncWait();
     sw.signal();
-    await sw.forSignal();
-    // Should resolve without waiting
+    // Should resolve without waiting (no timers advanced)
+    await expect(sw.forSignal()).resolves.toBeUndefined();
   });
 
   test('multiple signal/wait cycles', async () => {
@@ -30,7 +42,9 @@ describe('SyncWait', () => {
       signalled1 = true;
       sw.signal();
     }, 10);
-    await sw.forSignal();
+    const waiting1 = sw.forSignal();
+    await vi.advanceTimersByTimeAsync(10);
+    await waiting1;
     expect(signalled1).toBe(true);
 
     // Second cycle
@@ -39,13 +53,17 @@ describe('SyncWait', () => {
       signalled2 = true;
       sw.signal();
     }, 10);
-    await sw.forSignal();
+    const waiting2 = sw.forSignal();
+    await vi.advanceTimersByTimeAsync(10);
+    await waiting2;
     expect(signalled2).toBe(true);
   });
 
   test('forSignal throws on timeout', async () => {
     const sw = new SyncWait();
-    await expect(sw.forSignal(50)).rejects.toContain('Timeout elapsed');
+    const assertion = expect(sw.forSignal(50)).rejects.toContain('Timeout elapsed');
+    await vi.advanceTimersByTimeAsync(50);
+    await assertion;
   });
 
   test('flush rejects pending waiters', async () => {
@@ -60,13 +78,14 @@ describe('SyncWait', () => {
     }, 10);
 
     // Should reject with 'Flushed'
-    await expect(waitPromise).rejects.toBe('Flushed');
+    const assertion = expect(waitPromise).rejects.toBe('Flushed');
+    await vi.advanceTimersByTimeAsync(10);
+    await assertion;
   });
 
   test('flush without pending waiters', () => {
     const sw = new SyncWait();
-    // Should not throw
-    sw.flush();
+    expect(() => sw.flush()).not.toThrow();
   });
 
   test('didSignal returns true when signalled', async () => {
@@ -76,14 +95,16 @@ describe('SyncWait', () => {
       sw.signal();
     }, 10);
 
-    const result = await sw.didSignal(100);
-    expect(result).toBe(true);
+    const resultPromise = sw.didSignal(100);
+    await vi.advanceTimersByTimeAsync(10);
+    expect(await resultPromise).toBe(true);
   });
 
   test('didSignal returns false on timeout', async () => {
     const sw = new SyncWait();
-    const result = await sw.didSignal(50);
-    expect(result).toBe(false);
+    const resultPromise = sw.didSignal(50);
+    await vi.advanceTimersByTimeAsync(50);
+    expect(await resultPromise).toBe(false);
   });
 
   test('didSignal with signal before call', async () => {
@@ -96,9 +117,11 @@ describe('SyncWait', () => {
   test('multiple signals without wait', () => {
     const sw = new SyncWait();
     // Multiple signals should not cause issues
-    sw.signal();
-    sw.signal();
-    sw.signal();
+    expect(() => {
+      sw.signal();
+      sw.signal();
+      sw.signal();
+    }).not.toThrow();
   });
 
   test('flush resets state', async () => {
@@ -113,7 +136,11 @@ describe('SyncWait', () => {
       sw.signal();
     }, 10);
 
-    await sw.forSignal();
+    const waiting = sw.forSignal();
+    await vi.advanceTimersByTimeAsync(9);
+    expect(signalled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    await waiting;
     expect(signalled).toBe(true);
   });
 
@@ -126,7 +153,9 @@ describe('SyncWait', () => {
       sw.signal();
     }, 10);
 
-    await sw.forSignal(0);
+    const waiting = sw.forSignal(0);
+    await vi.advanceTimersByTimeAsync(10);
+    await waiting;
     expect(signalled).toBe(true);
   });
 });

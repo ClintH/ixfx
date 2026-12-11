@@ -147,8 +147,7 @@ describe(`core/records/traverse`, () => {
       const entries = [...recordEntriesDepthFirst(obj)];
 
       const childEntry = entries.find((e: RecordEntryWithAncestors) => e.name === `child`);
-      expect(childEntry).toBeDefined();
-      expect(childEntry!.ancestors).toContain(`parent`);
+      expect(childEntry?.ancestors).toContain(`parent`);
     });
 
     it(`handles empty object`, () => {

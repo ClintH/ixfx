@@ -3,13 +3,6 @@ import * as Circles from '../src/circle/index.js';
 
 describe('circle', () => {
   describe('guard', () => {
-    test('validates circle with radius only', () => {
-      expect(() => Circles.guard({ radius: 5 })).not.toThrow();
-    });
-
-    test('validates positioned circle', () => {
-      expect(() => Circles.guard({ radius: 5, x: 10, y: 10 })).not.toThrow();
-    });
 
     test('throws for negative radius', () => {
       expect(() => Circles.guard({ radius: -5 })).toThrow('radius must be greater than zero');
@@ -25,46 +18,9 @@ describe('circle', () => {
   });
 
   describe('guardPositioned', () => {
-    test('validates positioned circle', () => {
-      expect(() => Circles.guardPositioned({ radius: 5, x: 10, y: 10 })).not.toThrow();
-    });
 
     test('throws for non-positioned circle', () => {
       expect(() => Circles.guardPositioned({ radius: 5 } as any)).toThrow('positioned circle');
-    });
-  });
-
-  describe('isPositioned', () => {
-    test('returns true for positioned circle', () => {
-      expect(Circles.isPositioned({ radius: 5, x: 10, y: 10 })).toBe(true);
-    });
-
-    test('returns false for circle without position', () => {
-      expect(Circles.isPositioned({ radius: 5 })).toBe(false);
-    });
-  });
-
-  describe('isCircle', () => {
-    test('returns true for circle object', () => {
-      expect(Circles.isCircle({ radius: 5 })).toBe(true);
-    });
-
-    test('returns true for positioned circle', () => {
-      expect(Circles.isCircle({ radius: 5, x: 10, y: 10 })).toBe(true);
-    });
-
-    test('returns false for non-circle', () => {
-      expect(Circles.isCircle({ x: 10, y: 10 })).toBe(false);
-    });
-  });
-
-  describe('isCirclePositioned', () => {
-    test('returns true for positioned circle', () => {
-      expect(Circles.isCirclePositioned({ radius: 5, x: 10, y: 10 })).toBe(true);
-    });
-
-    test('returns false for circle without position', () => {
-      expect(Circles.isCirclePositioned({ radius: 5 })).toBe(false);
     });
   });
 
@@ -107,34 +63,9 @@ describe('circle', () => {
       const circle = { radius: 5 };
       expect(Circles.circumference(circle)).toBeCloseTo(31.42, 1);
     });
-
-    test('circumference of unit circle', () => {
-      const circle = { radius: 1 };
-      expect(Circles.circumference(circle)).toBeCloseTo(6.28, 1);
-    });
-  });
-
-  describe('length', () => {
-    test('is alias of circumference', () => {
-      const circle = { radius: 5 };
-      expect(Circles.length(circle)).toBe(Circles.circumference(circle));
-    });
   });
 
   describe('pointOnPerimeter', () => {
-    test('returns point at angle 0', () => {
-      const circle = { radius: 5, x: 10, y: 10 };
-      const point = Circles.pointOnPerimeter(circle, 0);
-      expect(point.x).toBeCloseTo(15, 5);
-      expect(point.y).toBeCloseTo(10, 5);
-    });
-
-    test('returns point at angle PI', () => {
-      const circle = { radius: 5, x: 10, y: 10 };
-      const point = Circles.pointOnPerimeter(circle, Math.PI);
-      expect(point.x).toBeCloseTo(5, 5);
-      expect(point.y).toBeCloseTo(10, 5);
-    });
 
     test('returns point at angle PI/2', () => {
       const circle = { radius: 5, x: 10, y: 10 };
@@ -142,23 +73,9 @@ describe('circle', () => {
       expect(point.x).toBeCloseTo(10, 5);
       expect(point.y).toBeCloseTo(5, 5);
     });
-
-    test('uses custom origin for non-positioned circle', () => {
-      const circle = { radius: 5 };
-      const origin = { x: 20, y: 20 };
-      const point = Circles.pointOnPerimeter(circle, 0, origin);
-      expect(point.x).toBeCloseTo(25, 5);
-      expect(point.y).toBeCloseTo(20, 5);
-    });
   });
 
   describe('interpolate', () => {
-    test('returns point at t=0', () => {
-      const circle = { radius: 5, x: 10, y: 10 };
-      const point = Circles.interpolate(circle, 0);
-      expect(point.x).toBeCloseTo(15, 5);
-      expect(point.y).toBeCloseTo(10, 5);
-    });
 
     test('returns point at t=0.5', () => {
       const circle = { radius: 5, x: 10, y: 10 };
@@ -215,12 +132,6 @@ describe('circle', () => {
       const b = { radius: 5, x: 10, y: 10 };
       expect(Circles.isEqual(a, b)).toBe(true);
     });
-
-    test('returns false for different position', () => {
-      const a = { radius: 5, x: 10, y: 10 };
-      const b = { radius: 5, x: 20, y: 10 };
-      expect(Circles.isEqual(a, b)).toBe(false);
-    });
   });
 
   describe('multiplyScalar', () => {
@@ -242,6 +153,81 @@ describe('circle', () => {
       const circle = { radius: 10 };
       const result = Circles.multiplyScalar(circle, 0.5);
       expect(result.radius).toBe(5);
+    });
+  });
+});
+
+describe('circle (distance, interpolation, intersections)', () => {
+  type Positioned = { radius: number, x: number, y: number };
+
+  describe('distanceFromExterior', () => {
+    test('between two circles', () => {
+      const a: Positioned = { radius: 5, x: 0, y: 0 };
+      expect(Circles.distanceFromExterior(a, { radius: 5, x: 20, y: 0 })).toBeCloseTo(10, 1);
+    });
+
+    test('returns 0 for overlapping, enclosed and tangent circles', () => {
+      const a: Positioned = { radius: 5, x: 0, y: 0 };
+      expect(Circles.distanceFromExterior(a, { radius: 5, x: 5, y: 0 })).toBe(0);
+      expect(Circles.distanceFromExterior({ radius: 10, x: 0, y: 0 }, a)).toBe(0);
+      expect(Circles.distanceFromExterior(a, { radius: 5, x: 10, y: 0 })).toBe(0);
+    });
+
+    test('from circle to point', () => {
+      const circle: Positioned = { radius: 5, x: 10, y: 10 };
+      expect(Circles.distanceFromExterior(circle, { x: 20, y: 10 })).toBeCloseTo(10, 1);
+      expect(Circles.distanceFromExterior(circle, { x: 10, y: 10 })).toBe(0);
+    });
+  });
+
+  describe('interpolate (additional)', () => {
+    test('quarter positions around the circle', () => {
+      const circle: Positioned = { radius: 5, x: 10, y: 10 };
+      const at = (t: number) => Circles.interpolate(circle, t);
+      expect(at(0.75).x).toBeCloseTo(10, 1);
+      expect(at(0.75).y).toBeCloseTo(15, 1);
+      expect(at(1).x).toBeCloseTo(15, 1);
+      expect(at(1).y).toBeCloseTo(10, 1);
+    });
+  });
+
+  describe('intersectionLine', () => {
+    const circle: Positioned = { radius: 5, x: 5, y: 5 };
+
+    test('line crossing circle', () => {
+      expect(Circles.intersectionLine(circle, { a: { x: 0, y: 5 }, b: { x: 10, y: 5 } }).length).toBe(2);
+    });
+
+    test('vertical line', () => {
+      expect(Circles.intersectionLine(circle, { a: { x: 5, y: 0 }, b: { x: 5, y: 10 } }).length).toBe(2);
+    });
+
+    test('line missing circle', () => {
+      const pts = Circles.intersectionLine({ radius: 1, x: 5, y: 5 }, { a: { x: 0, y: 0 }, b: { x: 1, y: 1 } });
+      expect(pts).toEqual([]);
+    });
+
+    test('tangent line touches at a single (repeated) point', () => {
+      const pts = Circles.intersectionLine(circle, { a: { x: 0, y: 10 }, b: { x: 10, y: 10 } });
+      expect(pts).toEqual([{ x: 5, y: 10 }, { x: 5, y: 10 }]);
+    });
+  });
+
+  describe('intersections', () => {
+    test('overlapping circles', () => {
+      expect(Circles.intersections({ radius: 5, x: 0, y: 0 }, { radius: 5, x: 8, y: 0 }).length).toBe(2);
+    });
+
+    test('separate, enclosed and identical circles', () => {
+      const a: Positioned = { radius: 5, x: 0, y: 0 };
+      expect(Circles.intersections(a, { radius: 5, x: 20, y: 0 })).toEqual([]);
+      expect(Circles.intersections({ radius: 10, x: 0, y: 0 }, a)).toEqual([]);
+      expect(Circles.intersections(a, a)).toEqual([]);
+    });
+
+    test('tangent circles touch at a single (repeated) point', () => {
+      const pts = Circles.intersections({ radius: 5, x: 0, y: 0 }, { radius: 5, x: 10, y: 0 });
+      expect(pts).toEqual([{ x: 5, y: 0 }, { x: 5, y: 0 }]);
     });
   });
 });

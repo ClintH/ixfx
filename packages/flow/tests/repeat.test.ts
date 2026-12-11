@@ -1,7 +1,14 @@
-import { elapsedOnce, elapsedSince } from '@ixfx/core';
-import { count, isApprox } from '@ixfx/numbers';
-import { expect, it } from 'vitest';
+import { count } from '@ixfx/numbers';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { repeat } from '../src/repeat.js';
+
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 it(`function`, async () => {
   const rateMs = 50;
@@ -19,17 +26,25 @@ it(`function`, async () => {
   });
 
   let produced = 0;
-  const elapsed = elapsedSince();
+  const startedAt = performance.now();
+  let finishedAt = -1;
+  const consumer = (async () => {
+    for await (const r of randomGenerator) {
+      expect(r).toBeTypeOf(`number`);
+      produced++;
+      if (produced === maxLoops)
+        break;
+    }
+    finishedAt = performance.now();
+  })();
 
-  for await (const r of randomGenerator) {
-    expect(r).toBeTypeOf(`number`);
-    produced++;
-    if (produced === maxLoops)
-      break;
-  }
+  await vi.advanceTimersByTimeAsync(maxLoops * rateMs - 1);
+  expect(produced).toBe(maxLoops - 1);
+  await vi.advanceTimersByTimeAsync(1);
+  await consumer;
 
   expect(produced).toBe(maxLoops);
-  expect(isApprox(0.1, maxLoops * rateMs, elapsed())).toBe(true);
+  expect(finishedAt - startedAt).toBe(maxLoops * rateMs);
   expect(startCalled).toBe(1);
   expect(completeCalled).toBe(1);
 });
@@ -52,15 +67,20 @@ it(`array`, async () => {
   } as const;
   const list = [`thom`, `jonny`, `colin`, `ed`, `phil`];
   const iterateResult: any[] = [];
-  const elapsed = elapsedOnce();
-  for await (const index of repeat(list, opts)) {
-    expect(index).toBeTypeOf(`string`);
-    // if (typeof i !== 'string') done.fail(`Expected string type. Got: ${ typeof i }`);
-    iterateResult.push(index);
-  }
+  const startedAt = performance.now();
+  let finishedAt = -1;
+  const consumer = (async () => {
+    for await (const index of repeat(list, opts)) {
+      expect(index).toBeTypeOf(`string`);
+      iterateResult.push(index);
+    }
+    finishedAt = performance.now();
+  })();
+  await vi.runAllTimersAsync();
+  await consumer;
 
   expect(list).toEqual(iterateResult);
-  expect(isApprox(0.1, (list.length + 1) * opts.delay, elapsed())).toBe(true);
+  expect(finishedAt - startedAt).toBe((list.length + 1) * opts.delay);
 
   expect(errors).toBe(0);
   expect(startCalled).toBe(1);
@@ -72,10 +92,14 @@ it(`generator`, async () => {
   const counter = count(5);
   const created: any[] = [];
   // Use interval to loop over counter with delay
-  for await (const v of repeat(counter, { delay: 50 })) {
-    expect(v).toBeTypeOf(`number`);
-    created.push(v);
-  }
+  const consumer = (async () => {
+    for await (const v of repeat(counter, { delay: 50 })) {
+      expect(v).toBeTypeOf(`number`);
+      created.push(v);
+    }
+  })();
+  await vi.runAllTimersAsync();
+  await consumer;
   expect(created).toEqual([0, 1, 2, 3, 4]);
 });
 
@@ -83,17 +107,31 @@ it(`delayWhen, while, delayMinimum options`, async () => {
   let produced = 0;
   let onCompleteError: boolean | undefined;
   const values: number[] = [];
-  for await (const v of repeat(() => produced++, {
-    delay: 5,
-    delayMinimum: 20,
-    delayWhen: `both`,
-    while: loops => loops < 3,
-    onComplete(withError) {
-      onCompleteError = withError;
-    },
-  })) {
-    values.push(v as number);
-  }
+  const consumer = (async () => {
+    for await (const v of repeat(() => produced++, {
+      delay: 5,
+      delayMinimum: 20,
+      delayWhen: `both`,
+      while: loops => loops < 3,
+      onComplete(withError) {
+        onCompleteError = withError;
+      },
+    })) {
+      values.push(v as number);
+    }
+  })();
+  await vi.runAllTimersAsync();
+  await consumer;
   expect(values).toEqual([0, 1, 2]);
   expect(onCompleteError).toBe(false);
+});
+
+
+it(`real-timer smoke`, async () => {
+  vi.useRealTimers();
+  const values: number[] = [];
+  for await (const v of repeat(count(3), { delay: 5 })) {
+    values.push(v);
+  }
+  expect(values).toEqual([0, 1, 2]);
 });

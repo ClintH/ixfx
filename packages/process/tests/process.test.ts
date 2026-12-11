@@ -26,10 +26,6 @@ test('seen', () => {
   c2({ name: `b` });
   c2({ name: `a` });
   expect(c2Results).toEqual([ { name: 'a' }, { name: 'b' }, undefined ]);
-
-  const c3 = Process.flow(
-    Process.seenLastToUndefined
-  )
 });
 
 test(`basic`, () => {
