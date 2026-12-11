@@ -66,6 +66,28 @@ describe('SyncWait', () => {
     await assertion;
   });
 
+  test('timer is cleared when the signal wins', async () => {
+    const sw = new SyncWait();
+    const waiting = sw.forSignal(1000);
+    sw.signal();
+    await waiting;
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  test('wait after a timeout starts fresh instead of re-throwing', async () => {
+    const sw = new SyncWait();
+    const first = expect(sw.forSignal(50)).rejects.toContain('Timeout elapsed');
+    await vi.advanceTimersByTimeAsync(50);
+    await first;
+
+    // Second wait must not see the first wait's rejected promise
+    const second = sw.forSignal(1000);
+    setTimeout(() => sw.signal(), 10);
+    await vi.advanceTimersByTimeAsync(10);
+    await expect(second).resolves.toBeUndefined();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   test('flush rejects pending waiters', async () => {
     const sw = new SyncWait();
     

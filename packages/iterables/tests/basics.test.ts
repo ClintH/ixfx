@@ -10,9 +10,9 @@ describe(`basics`, () => {
     expect(r2).toEqual([ 3, 4, 5 ]);
 
     const r3 = [ ...N.slice([ 0, 1, 2, 3, 4, 5 ], 3, 4) ];
-    expect(r3).toEqual([ 3, 4 ]);
+    expect(r3).toEqual([ 3 ]);
 
     const r4 = [ ...N.slice([ 0, 1, 2, 3, 4, 5 ], 0, 2) ];
-    expect(r4).toEqual([ 0, 1, 2 ]);
+    expect(r4).toEqual([ 0, 1 ]);
   });
 })

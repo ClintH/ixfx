@@ -1,7 +1,7 @@
 import type { Colourish, Hsl, OkLch, Rgb } from "./types.js";
 
 export function isHsl(v: any): v is Hsl {
-  if (typeof v !== `object`)
+  if (typeof v !== `object` || v === null)
     return false;
   if (!(`h` in v))
     return false;
@@ -19,7 +19,7 @@ export function isHsl(v: any): v is Hsl {
 }
 
 export function isRgb(v: any): v is Rgb {
-  if (typeof v !== `object`)
+  if (typeof v !== `object` || v === null)
     return false;
   if (!(`r` in v))
     return false;
@@ -111,7 +111,7 @@ export function tryParseObjectToHsl(v: any): Hsl | undefined {
 }
 
 export function isOkLch(v: any): v is OkLch {
-  if (typeof v !== `object`)
+  if (typeof v !== `object` || v === null)
     return false;
   if (!(`l` in v))
     return false;
@@ -133,7 +133,7 @@ export function isOkLch(v: any): v is OkLch {
 export function isColourish(v: any): v is Colourish {
   if (typeof v === `string`)
     return true;
-  if (typeof v !== `object`)
+  if (typeof v !== `object` || v === null)
     return false;
   if (isHsl(v))
     return true;

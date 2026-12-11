@@ -131,6 +131,26 @@ describe(`geometry/arc`, () => {
       expect(point.y).toBeCloseTo(0, 5);
     });
 
+    it(`counter-clockwise arcs interpolate towards the end angle`, () => {
+      // ccw 0 -> PI travels through increasing angles: (10,0) -> (0,10) -> (-10,0)
+      const arc = { radius: 10, startRadian: 0, endRadian: Math.PI, clockwise: false, x: 0, y: 0 };
+      const mid = Arc.interpolate(0.5, arc);
+      expect(mid.x).toBeCloseTo(0, 10);
+      expect(mid.y).toBeCloseTo(10, 10);
+      const end = Arc.interpolate(1, arc);
+      expect(end.x).toBeCloseTo(-10, 10);
+      expect(end.y).toBeCloseTo(0, 10);
+    });
+
+    it(`ends at endRadian for both directions`, () => {
+      for (const clockwise of [ true, false ]) {
+        const arc = { radius: 10, startRadian: 0.5, endRadian: 1.5, clockwise, x: 0, y: 0 };
+        const end = Arc.interpolate(1, arc);
+        expect(end.x).toBeCloseTo(10 * Math.cos(1.5), 10);
+        expect(end.y).toBeCloseTo(10 * Math.sin(1.5), 10);
+      }
+    });
+
     it(`throws for negative amount without overflow`, () => {
       const arc = { radius: 10, startRadian: 0, endRadian: Math.PI, clockwise: true, x: 0, y: 0 };
       expect(() => Arc.interpolate(-0.1, arc)).toThrow(`under zero`);
@@ -184,8 +204,15 @@ describe(`geometry/arc`, () => {
       const arc = { radius: 10, startRadian: 0, endRadian: Math.PI, clockwise: true };
       const length = Arc.length(arc);
       // Half circle: 2 * PI * 10 / 2 = 10 * PI
-      // Note: length() returns negative due to (start - end) formula
-      expect(Math.abs(length)).toBeCloseTo(10 * Math.PI, 5);
+      expect(length).toBeCloseTo(10 * Math.PI, 5);
+    });
+
+    it(`is positive and direction-aware`, () => {
+      const quarter = (clockwise: boolean) => ({ radius: 10, startRadian: 0, endRadian: Math.PI / 2, clockwise });
+      // Counter-clockwise (increasing angle) 0 -> PI/2 is a quarter turn
+      expect(Arc.length(quarter(false))).toBeCloseTo(5 * Math.PI, 10);
+      // Clockwise 0 -> PI/2 goes the long way round: three quarters
+      expect(Arc.length(quarter(true))).toBeCloseTo(15 * Math.PI, 10);
     });
   });
 
@@ -238,11 +265,59 @@ describe(`geometry/arc`, () => {
     });
 
     it(`calculates bounding box for non-positioned arc`, () => {
+      // Clockwise 0 -> PI/2 is the long way round (three quarters), spanning the full circle
       const arc = { radius: 10, startRadian: 0, endRadian: Math.PI / 2, clockwise: true };
       const bbox = Arc.bbox(arc);
 
-      expect(bbox.width).toBe(20);
-      expect(bbox.height).toBe(20);
+      expect(bbox.width).toBeCloseTo(20, 10);
+      expect(bbox.height).toBeCloseTo(20, 10);
+
+      // A quarter circle is just radius x radius
+      const quarter = Arc.bbox({ ...arc, clockwise: false });
+      expect(quarter.width).toBeCloseTo(10, 10);
+      expect(quarter.height).toBeCloseTo(10, 10);
+    });
+
+    const box = (a: Arc.Arc & { x: number, y: number }) => Arc.bbox(a) as { x: number, y: number, width: number, height: number };
+    const at = { x: 100, y: 50 };
+
+    it(`includes extreme points passed through between start, middle and end`, () => {
+      // ccw 315deg -> 45deg crosses angle 0 (the rightmost point) only, a thin wedge
+      const a = { radius: 10, startRadian: Math.PI * 1.75, endRadian: Math.PI * 0.25, clockwise: false, ...at };
+      const b = box(a);
+      const s = 10 * Math.SQRT1_2;
+      expect(b.x).toBeCloseTo(100 + s, 10);
+      expect(b.width).toBeCloseTo(10 - s, 10);
+      expect(b.y).toBeCloseTo(50 - s, 10);
+      expect(b.height).toBeCloseTo(2 * s, 10);
+    });
+
+    it(`ccw arc covering the top half`, () => {
+      // ccw 0 -> PI goes through angle PI/2, which is (0,+10)
+      const b = box({ radius: 10, startRadian: 0, endRadian: Math.PI, clockwise: false, ...at });
+      expect(b.x).toBeCloseTo(90, 10);
+      expect(b.width).toBeCloseTo(20, 10);
+      expect(b.y).toBeCloseTo(50, 10);
+      expect(b.height).toBeCloseTo(10, 10);
+    });
+
+    it(`clockwise arc crossing two extremes`, () => {
+      // cw 45deg -> 225deg: decreasing angle through 0 and 3PI/2 (right and -y)
+      const b = box({ radius: 10, startRadian: Math.PI / 4, endRadian: Math.PI * 1.25, clockwise: true, ...at });
+      const s = 10 * Math.SQRT1_2;
+      expect(b.x).toBeCloseTo(100 - s, 10);
+      expect(b.width).toBeCloseTo(10 + s, 10);
+      expect(b.y).toBeCloseTo(40, 10);
+      expect(b.height).toBeCloseTo(s + 10, 10);
+    });
+
+    it(`arc within one quadrant is bounded by its end points`, () => {
+      const b = box({ radius: 10, startRadian: 0.2, endRadian: 0.6, clockwise: false, ...at });
+      const p1 = { x: 100 + 10 * Math.cos(0.6), y: 50 + 10 * Math.sin(0.2) };
+      expect(b.x).toBeCloseTo(p1.x, 10);
+      expect(b.y).toBeCloseTo(p1.y, 10);
+      expect(b.x + b.width).toBeCloseTo(100 + 10 * Math.cos(0.2), 10);
+      expect(b.y + b.height).toBeCloseTo(50 + 10 * Math.sin(0.6), 10);
     });
   });
 

@@ -4,9 +4,6 @@ import { interval, IntervalTracker } from '../src/interval-tracker.js';
 describe(`IntervalTracker`, () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    // IntervalTracker treats a lastMark of 0 as 'never marked', and
-    // fake performance.now() starts at 0
-    vi.advanceTimersByTime(1000);
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -19,6 +16,17 @@ describe(`IntervalTracker`, () => {
       
       expect(tracker.size).toBe(0);
       expect(Number.isNaN(tracker.avg)).toBe(true);
+    });
+
+    test(`first mark at time 0 counts as a mark`, async () => {
+      // Fake performance.now() starts at 0
+      expect(performance.now()).toBe(0);
+      const tracker = interval();
+      tracker.mark();
+      await vi.advanceTimersByTimeAsync(10);
+      tracker.mark();
+      expect(tracker.size).toBe(1);
+      expect(tracker.avg).toBe(10);
     });
 
     test(`records interval between marks`, async () => {

@@ -5,18 +5,22 @@ import { NumberTracker } from './number-tracker.js';
  * A `Tracker` that tracks interval between calls to `mark()`
  */
 export class IntervalTracker extends NumberTracker {
-  lastMark = 0;
+  /**
+   * Time of last call to `mark`, or _undefined_ if not yet marked
+   */
+  lastMark: number | undefined;
 
   mark(): void {
-    if (this.lastMark > 0) {
-      this.seen(performance.now() - this.lastMark);
+    const now = performance.now();
+    if (this.lastMark !== undefined) {
+      this.seen(now - this.lastMark);
     }
-    this.lastMark = performance.now();
+    this.lastMark = now;
   }
 
   onReset(): void {
     super.onReset();
-    this.lastMark = 0;
+    this.lastMark = undefined;
   }
 }
 

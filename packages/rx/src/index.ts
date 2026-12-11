@@ -13,7 +13,7 @@ export * from './cache.js';
 export * as Collections from './collections/index.js';
 
 export * as From from './from/index.js';
-export * from './graph.js';
+// './graph.js' (prepare) is an unfinished prototype, deliberately not exported
 export * from './init-stream.js';
 export * from './ops/index.js';
 export * from './resolve-source.js';

@@ -188,11 +188,10 @@ export const interpolate: ArcInterpolate = (amount: number, arc: ArcPositioned |
       throw new Error(`Param 'amount' is above 1 and overflow is not allowed`);
   }
   const span = angularSize(arc); // angular size
-  const rel = span * amount;
-  const angle = radiansSum(arc.startRadian, rel, arc.clockwise);
-  // console.log(`interpolate span: ${ span.toFixed(2) } rel: ${ rel.toFixed(2) } angle: ${ angle.toFixed(2) } amt: ${ amount.toFixed(2) } cw: ${ arc.clockwise } start: ${ arc.startRadian }`);
+  // `span` is signed: positive for counter-clockwise, negative for clockwise,
+  // so adding it always moves in the arc's direction.
+  const angle = arc.startRadian + (span * amount);
   return point(arc, angle, origin);
-  // return point(arc, arc.startRadian + ((arc.endRadian - arc.startRadian) * amount), origin);
 };
 
 /**
@@ -271,25 +270,38 @@ export function fromCircleAmount(circle: CirclePositioned, startRadian: number, 
  * @returns Length
  */
 export function length(arc: Arc): number {
-  return piPi * arc.radius * ((arc.startRadian - arc.endRadian) / piPi);
+  return arc.radius * Math.abs(angularSize(arc));
 }
 
 /**
- * Calculates a {@link Rect} bounding box for arc.
+ * Calculates the bounding box that exactly encloses the arc.
+ * 
+ * Includes the arc's start and end points, plus any of the circle's
+ * extreme points (right, bottom, left, top) that the arc passes through.
+ * 
+ * For an unpositioned arc, size is returned (the arc is treated as centered at 0,0).
  * @param arc
  * @returns Rectangle encompassing arc.
  */
 export function bbox(arc: ArcPositioned | Arc): RectPositioned | Rect {
-  if (isPositioned(arc)) {
-    const middle = interpolate(0.5, arc);
-    const asLine = toLine(arc);
-    return pointsBbox(middle, asLine.a, asLine.b);
-  } else {
-    return {
-      width: arc.radius * 2,
-      height: arc.radius * 2,
-    };
+  const positioned = isPositioned(arc);
+  const origin = positioned ? arc : { x: 0, y: 0 };
+  const span = angularSize(arc);
+
+  // Is an angle within the arc's sweep?
+  const mod = (n: number) => ((n % piPi) + piPi) % piPi;
+  const inSweep = (radian: number): boolean => span >= 0 ? mod(radian - arc.startRadian) <= span : mod(arc.startRadian - radian) <= -span;
+
+  const points = [
+    point(arc, arc.startRadian, origin),
+    point(arc, arc.endRadian, origin)
+  ];
+  for (let quarter = 0; quarter < 4; quarter++) {
+    const radian = quarter * (Math.PI / 2);
+    if (inSweep(radian)) points.push(point(arc, radian, origin));
   }
+  const box = pointsBbox(...points);
+  return positioned ? box : { width: box.width, height: box.height };
 }
 
 /**

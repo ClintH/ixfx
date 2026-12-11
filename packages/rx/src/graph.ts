@@ -28,6 +28,9 @@ type RxNode = RxNodeRx | RxNodePrimitive;
 
 /**
  * Build a graph of reactive dependencies for `rx`
+ * 
+ * UNFINISHED PROTOTYPE: not exported from the package. The graph is not
+ * yet populated and no values are produced.
  * @param _rx 
  */
 export function prepare<V extends Record<string, any>>(_rx: V): Reactive<V> {

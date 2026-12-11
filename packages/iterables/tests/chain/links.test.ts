@@ -1,4 +1,4 @@
-import { describe, test, expect } from 'vitest';
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest';
 import * as Links from '../../src/chain/links.js';
 import { asyncIterableToArray, createAsyncGenerator } from '../test-utils.js';
 
@@ -151,9 +151,9 @@ describe('Links', () => {
     });
   });
 
-  describe('debounce', () => {
-    test('debounces values by rate', async () => {
-      const link = Links.debounce<number>(10);
+  describe('throttle', () => {
+    test('throttles values by rate', async () => {
+      const link = Links.throttle<number>(10);
       // Values yielded with delays will pass through
       async function* slowInput() {
         yield 1;
@@ -168,15 +168,102 @@ describe('Links', () => {
     });
 
     test('accepts interval object', async () => {
-      const link = Links.debounce<number>({ millis: 25 });
+      const link = Links.throttle<number>({ millis: 25 });
       const result = await asyncIterableToArray(link([1, 2, 3]));
       // Values arriving within the rate window (measured from start) are dropped
       expect(result).toEqual([]);
     });
 
     test('has _name property', () => {
-      const link = Links.debounce<number>(100);
-      expect(link._name).toBe('debounce');
+      const link = Links.throttle<number>(100);
+      expect(link._name).toBe('throttle');
+    });
+  });
+
+  describe('debounce', () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    /** Yields `[atMs, value]` items at the given (absolute) times, then idles `tailMs` before completing */
+    async function* timed<T>(items: [ number, T ][], tailMs = 0) {
+      let now = 0;
+      for (const [ at, value ] of items) {
+        await new Promise(resolve => setTimeout(resolve, at - now));
+        now = at;
+        yield value;
+      }
+      if (tailMs > 0) await new Promise(resolve => setTimeout(resolve, tailMs));
+    }
+
+    const collect = async <T>(source: AsyncIterable<T>) => {
+      const out: [ number, T ][] = [];
+      const p = (async () => {
+        for await (const v of source) out.push([ performance.now(), v ]);
+      })();
+      await vi.runAllTimersAsync();
+      await p;
+      return out;
+    };
+
+    test('emits only the latest value of a burst, after the quiet period', async () => {
+      const link = Links.debounce<number>(50);
+      const result = await collect(link(timed([ [ 0, 1 ], [ 10, 2 ], [ 20, 3 ] ], 500)));
+      // 3 arrived at t=20, nothing more for 50ms
+      expect(result).toEqual([ [ 70, 3 ] ]);
+    });
+
+    test('emits one value per burst', async () => {
+      const link = Links.debounce<number>(50);
+      const source = timed([ [ 0, 1 ], [ 10, 2 ], [ 300, 3 ], [ 310, 4 ] ], 500);
+      const result = await collect(link(source));
+      expect(result).toEqual([ [ 60, 2 ], [ 360, 4 ] ]);
+    });
+
+    test('values spaced wider than the rate all pass', async () => {
+      const link = Links.debounce<number>(20);
+      const result = await collect(link(timed([ [ 0, 1 ], [ 100, 2 ], [ 200, 3 ] ], 100)));
+      expect(result.map(r => r[ 1 ])).toEqual([ 1, 2, 3 ]);
+    });
+
+    test('flushes the pending value when the input ends', async () => {
+      const link = Links.debounce<number>(1000);
+      const result = await collect(link([ 1, 2, 3 ]));
+      expect(result.map(r => r[ 1 ])).toEqual([ 3 ]);
+    });
+
+    test('empty input yields nothing', async () => {
+      const link = Links.debounce<number>(10);
+      expect(await collect(link([]))).toEqual([]);
+    });
+
+    test('releases the source when the consumer stops early', async () => {
+      let closed = false;
+      async function* source() {
+        try {
+          yield 1;
+          await new Promise(resolve => setTimeout(resolve, 1000));
+          yield 2;
+        } finally {
+          closed = true;
+        }
+      }
+      const link = Links.debounce<number>(10);
+      const run = (async () => {
+        for await (const v of link(source())) {
+          return v;
+        }
+      })();
+      await vi.runAllTimersAsync();
+      expect(await run).toBe(1);
+      expect(closed).toBe(true);
+    });
+
+    test('has _name property', () => {
+      expect(Links.debounce<number>(100)._name).toBe('debounce');
     });
   });
 

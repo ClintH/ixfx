@@ -66,6 +66,10 @@ export function lazy<In, Out>(): LazyChain<In, Out> {
       chained.push(L.debounce(rate));
       return w;
     },
+    throttle: (rate: Interval) => {
+      chained.push(L.throttle(rate));
+      return w;
+    },
     fromFunction: (callback: () => any) => {
       chained.push(fromFunction(callback));
       return w;

@@ -62,7 +62,8 @@ describe('rx/from/array-object', () => {
     arr.deleteAt(0);
     arr.insertAt(1, 5);
 
-    expect(arr.last()?.length).toBe(3);
+    // [1,2,3] -> deleteAt(0) -> [2,3] -> insertAt(1, 5) inserts before last
+    expect(arr.last()).toEqual([2, 5, 3]);
   });
 
   test('setAt updates element at index', () => {

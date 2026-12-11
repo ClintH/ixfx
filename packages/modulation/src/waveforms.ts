@@ -225,7 +225,8 @@ export type WaveShaperFeedback = {
    */
   clock: ModSettableFeedback
   /**
-   * If set, source function is ignored and this value (0..1) is used instead
+   * If set (including 0), the source's value is replaced by this value (0..1).
+   * The source function is still called, so a clock keeps advancing.
    */
   override: number
 }
@@ -242,7 +243,7 @@ export type WaveShaperFeedback = {
 export function waveFromSource(sourceFunction: ModSettable, shaperFunction: ModFunction, invert = false): WaveModulator {
   return (feedback?: Partial<WaveShaperFeedback>) => {
     let v = sourceFunction(feedback?.clock);
-    if (feedback?.override) v = feedback.override;
+    if (feedback?.override !== undefined) v = feedback.override;
     v = shaperFunction(v);
     if (invert) v = 1 - v;
     return v;

@@ -40,9 +40,16 @@ test(`insert`, () => {
   expect(Arrays.insertAt(v1, 0, 20, 30, 40)).toEqual([
     20, 30, 40, 1, 2, 3
   ]);
+  // Last index inserts *before* the last element
   expect(Arrays.insertAt(v1, 2, 20, 30, 40)).toEqual([
+    1, 2, 20, 30, 40, 3
+  ]);
+  // Index === length appends
+  expect(Arrays.insertAt(v1, 3, 20, 30, 40)).toEqual([
     1, 2, 3, 20, 30, 40
   ]);
+  expect(Arrays.insertAt([], 0, 1, 2)).toEqual([ 1, 2 ]);
+  expect(Arrays.insertAt(v1, 1)).toEqual([ 1, 2, 3 ]);
 
   // Verify immutability
   expect(v1).toStrictEqual([ 1, 2, 3 ]);
@@ -50,7 +57,8 @@ test(`insert`, () => {
   // @ts-expect-error
   expect(() => Arrays.insertAt({ blah: true }, 0, 1, 2, 3)).toThrow();
   expect(() => Arrays.insertAt(v1, -1, 1, 2, 3)).toThrow();
-  expect(() => Arrays.insertAt(v1, 3, 1, 2, 3)).toThrow();
+  expect(() => Arrays.insertAt(v1, 4, 1, 2, 3)).toThrow();
+  expect(() => Arrays.insertAt(v1, 1.5, 1, 2, 3)).toThrow();
 });
 
 

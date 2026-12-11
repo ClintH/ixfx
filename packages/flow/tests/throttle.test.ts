@@ -3,10 +3,8 @@ import { throttle } from '../src/throttle.js';
 import { sleep } from '@ixfx/core';
 
 describe('flow/throttle', () => {
-  beforeEach(async () => {
+  beforeEach(() => {
     vi.useFakeTimers();
-    // Fake performance.now() starts at 0, which would count as 'inside the first interval'
-    await vi.advanceTimersByTimeAsync(10_000);
   });
 
   afterEach(() => {
@@ -59,6 +57,20 @@ describe('flow/throttle', () => {
     await throttled();
     expect(fn).toHaveBeenCalledTimes(2);
     expect(fn.mock.calls[1][0]).toBe(50);
+  });
+
+  test('first call runs even at time 0, before one interval has passed', async () => {
+    // Fake performance.now() is 0 here
+    expect(performance.now()).toBe(0);
+    const fn = vi.fn();
+    const throttled = throttle(fn, 100);
+    await throttled();
+    expect(fn).toHaveBeenCalledTimes(1);
+    await throttled();
+    expect(fn).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(100);
+    await throttled();
+    expect(fn).toHaveBeenCalledTimes(2);
   });
 
   test('passes arguments to callback', async () => {

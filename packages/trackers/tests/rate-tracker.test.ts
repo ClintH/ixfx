@@ -10,14 +10,27 @@ describe('RateTracker', () => {
   });
 
   describe('basic event tracking', () => {
-    test('tracks events', () => {
+    test('tracks events', async () => {
       const tracker = rate();
       
       tracker.mark();
       tracker.mark();
       tracker.mark();
+      await vi.advanceTimersByTimeAsync(500);
       
-      expect(tracker.perSecond).toBeGreaterThan(0);
+      // 3 events over 500ms
+      expect(tracker.perSecond).toBe(6);
+    });
+
+    test('perSecond and perMinute are 0 when no time has elapsed', () => {
+      const empty = rate();
+      expect(empty.perSecond).toBe(0);
+      expect(empty.perMinute).toBe(0);
+
+      const marked = rate();
+      marked.mark();
+      expect(marked.perSecond).toBe(0);
+      expect(marked.perMinute).toBe(0);
     });
 
     test('perSecond is 0 with no events', async () => {

@@ -152,6 +152,21 @@ describe('waveforms', () => {
       expect(w({ override: 0.25 })).toBeCloseTo(1, 10);
     });
 
+    test('override of 0 replaces the source value', () => {
+      // source says 0.25 (shaped: 1), override 0 shapes to 0.5
+      const w = waveFromSource(() => 0.25, sineShape());
+      expect(w({ override: 0 })).toBeCloseTo(0.5, 10);
+      expect(w({ override: undefined })).toBeCloseTo(1, 10);
+      expect(w({})).toBeCloseTo(1, 10);
+    });
+
+    test('override still calls the source so a clock keeps advancing', () => {
+      let calls = 0;
+      const w = waveFromSource(() => { calls++; return 0.25 }, sineShape());
+      w({ override: 0 });
+      expect(calls).toBe(1);
+    });
+
     test('invert with override produces inverted value', () => {
       const w = waveFromSource(Sources.hertz(1), sineShape(), true);
       expect(w({ override: 0.25 })).toBeCloseTo(0, 10);

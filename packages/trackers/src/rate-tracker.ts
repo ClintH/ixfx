@@ -181,17 +181,23 @@ export class RateTracker {
   }
 
   /**
-   * Computes the rate of events in terms of events/second
+   * Computes the rate of events in terms of events/second.
+   * Returns 0 if there are no events or no time has elapsed yet.
    */
   get perSecond(): number {
-    return this.#events.length / (this.elapsed / 1000);
+    const elapsed = this.elapsed;
+    if (this.#events.length === 0 || elapsed <= 0) return 0;
+    return this.#events.length / (elapsed / 1000);
   }
 
   /**
-   * Computes the rate of events in terms of events/minute
+   * Computes the rate of events in terms of events/minute.
+   * Returns 0 if there are no events or no time has elapsed yet.
    */
   get perMinute(): number {
-    return this.#events.length / (this.elapsed / 1000 / 60);
+    const elapsed = this.elapsed;
+    if (this.#events.length === 0 || elapsed <= 0) return 0;
+    return this.#events.length / (elapsed / 1000 / 60);
   }
 }
 

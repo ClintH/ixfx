@@ -119,22 +119,89 @@ export function delay<In>(options: DelayOptions): Link<In, In> {
  *  // Produce values every 10ms for 350ms
  *  Chains.From.timestamp({ interval: 10, elapsed: 350 }),
  *  // Only let a value through every 100ms
- *  Chains.Links.debounce(100)
+ *  Chains.Links.throttle(100)
  * );
  * ```
+ * 
+ * The time is measured from when the link starts running, so values arriving
+ * within the first `rate` are dropped too.
+ * 
+ * See also {@link debounce}, which waits for input to go quiet.
  * @param rate 
  * @returns 
  */
-export function debounce<In>(rate: Interval): Link<In, In> {
+export function throttle<In>(rate: Interval): Link<In, In> {
   const rateMs = intervalToMs(rate, 0);
 
-  async function* debounce(input: GenOrData<In>): AsyncGenerator<In> {
+  async function* throttle(input: GenOrData<In>): AsyncGenerator<In> {
     input = resolveToGen(input);
     let elapsed = elapsedSince();
     for await (const value of input) {
       if (elapsed() < rateMs) continue;
       yield value;
       elapsed = elapsedSince();
+    }
+  }
+  throttle._name = `throttle`;
+  return throttle;
+}
+
+/**
+ * Debounce: only emits a value once the input has gone quiet for `rate`.
+ * While values keep arriving closer together than `rate`, only the most
+ * recent is kept. When the input ends, any pending value is emitted
+ * straight away.
+ * 
+ * ```js
+ * // Emits the latest value once input pauses for 100ms
+ * Chains.Links.debounce(100)
+ * ```
+ * 
+ * See also {@link throttle}, which limits how often values pass through.
+ * @param rate Quiet period
+ * @returns 
+ */
+export function debounce<In>(rate: Interval): Link<In, In> {
+  const rateMs = intervalToMs(rate, 0);
+
+  async function* debounce(input: GenOrData<In>): AsyncGenerator<In> {
+    const gen = resolveToGen(input);
+    const it: AsyncIterator<In> | Iterator<In> = Symbol.asyncIterator in gen ? gen[ Symbol.asyncIterator ]() : gen[ Symbol.iterator ]();
+    const pull = () => Promise.resolve(it.next());
+    const quiet = Symbol(`quiet`);
+
+    let pending: { value: In } | undefined;
+    let next = pull();
+    try {
+      while (true) {
+        if (pending === undefined) {
+          const r = await next;
+          if (r.done) return;
+          pending = { value: r.value };
+          next = pull();
+          continue;
+        }
+
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const timeout = new Promise<typeof quiet>(resolve => {
+          timer = setTimeout(() => resolve(quiet), rateMs);
+        });
+        const r = await Promise.race([ next, timeout ]);
+        clearTimeout(timer);
+        if (r === quiet) {
+          yield pending.value;
+          pending = undefined;
+        } else if (r.done) {
+          yield pending.value;
+          return;
+        } else {
+          pending = { value: r.value };
+          next = pull();
+        }
+      }
+    } finally {
+      // Consumer stopped early: release the source
+      await it.return?.();
     }
   }
   debounce._name = `debounce`;

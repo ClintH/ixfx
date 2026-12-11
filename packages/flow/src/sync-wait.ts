@@ -62,18 +62,29 @@ export class SyncWait {
   async forSignal(maximumWaitMs?: number): Promise<void> {
     let p = this.#promise;
     p ??= this.#initPromise();
+    let timer: ReturnType<typeof setTimeout> | undefined;
     if (maximumWaitMs) {
       const reject = this.#reject;
-      setTimeout(() => {
+      timer = setTimeout(() => {
         if (reject) {
           reject(`Timeout elapsed ${ maximumWaitMs.toString() }`);
         }
       }, maximumWaitMs);
     }
-    await p;
-    this.#promise = undefined;
-    this.#resolve = undefined;
-    this.#reject = undefined;
+    try {
+      await p;
+    } finally {
+      // Don't leave the timer running (it would keep a process alive)
+      clearTimeout(timer);
+      // Reset state, also after a timeout, so the next wait starts fresh rather
+      // than seeing this wait's rejected promise. Skip if state has since been
+      // replaced by a newer wait/signal.
+      if (this.#promise === p) {
+        this.#promise = undefined;
+        this.#resolve = undefined;
+        this.#reject = undefined;
+      }
+    }
   }
 
   /**

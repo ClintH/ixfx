@@ -31,11 +31,18 @@ test(`is-rgb`, () => {
 });
 
 describe(`guards-non-colour-input`, () => {
+  test(`isRgb and isOkLch return false for null and non-objects`, () => {
+    for (const v of [ null, undefined, 123, `red`, true ]) {
+      expect(Colour.isRgb(v)).toBe(false);
+      expect(Colour.isOkLch(v)).toBe(false);
+    }
+  });
+
   test(`isHsl`, () => {
     expect(Colour.isHsl(`red`)).toBe(false);
     expect(Colour.isHsl(undefined)).toBe(false);
     expect(Colour.isHsl(123)).toBe(false);
-    expect(() => Colour.isHsl(null)).toThrow();
+    expect(Colour.isHsl(null)).toBe(false);
     expect(Colour.isHsl({ s: 0.5, l: 0.5 })).toBe(false);
     expect(Colour.isHsl({ h: 0.5, s: 0.5, l: 0.5, space: `srgb`, unit: `scalar` })).toBe(false);
   });
@@ -81,7 +88,7 @@ describe(`guards`, () => {
     });
 
     test(`returns false for null`, () => {
-      expect(() => isColourish(null)).toThrow();
+      expect(isColourish(null)).toBe(false);
     });
 
     test(`returns false for undefined`, () => {

@@ -584,19 +584,28 @@ Mutation runs are slow (minutes per package), run on demand, and are not in `ver
 not stop iteration; `rx/ops/split` / `splitLabelled` never emitted any value (the old tests only
 checked `toBeDefined`). *Found, source left unchanged (decisions needed)*:
 - ~~`numbers/moving-average` `noiseFilter` returns `NaN` forever if the first sample has timestamp 0.~~ **Fixed**: first sample passes through; zero/negative time delta returns the previous output.
-- `arrays/insert-at`: inserting at the last index appends instead of inserting before the last
-  element (`arrayObject.insertAt` in rx inherits this).
-- `geometry/triangle/angles` `angles()`/`anglesDegrees()` return point-to-point direction angles,
-  not the documented interior angles (sum 0 instead of π).
-- `modulation/waveforms` `waveFromSource` ignores `feedback.override === 0` (falsy check).
-- `visual/colour/guards` `isHsl(null)` / `isColourish(null)` throw instead of returning false.
-- `flow/throttle` and `trackers/IntervalTracker.mark` treat time 0 as "never used" (first call
-  within the first interval of uptime is dropped); `RateTracker.perSecond` is `NaN` with no
-  elapsed time; `flow/SyncWait.forSignal` leaks its timeout timer when the signal wins.
-- Questions on intent: `iterables/slice(it, start, end)` treats `end` as inclusive;
-  `flow/timeout.start()` on a second call without an argument uses the original delay, not the
-  previous override; `Links.debounce` behaves as a throttle measured from creation;
-  `rx/graph.prepare()` is a stub; `Arc.bbox` only boxes start/middle/end points.
+- ~~`arrays/insert-at`: inserting at the last index appends.~~ **Fixed**: `insertAt` now has `splice` semantics (index `0..length` inclusive; `length` appends; works on empty arrays). Only caller was `rx` `arrayObject.insertAt`.
+- ~~`geometry/triangle/angles` returned direction angles, not interior angles.~~ **Fixed**: interior angles via atan2(|cross|, dot), ordered at `a`,`b`,`c`, summing to π. This also fixed `isRightAngle`/`isOblique`/`isAcute`/`isObtuse`, which depend on it and had no tests; `isRightAngle` now uses a 1e-9 tolerance.
+- ~~`modulation/waveforms` `waveFromSource` ignores `feedback.override === 0`.~~ **Fixed** (`!== undefined` check).
+- ~~`visual/colour/guards` `isHsl(null)` / `isColourish(null)` throw.~~ **Fixed** (also `isRgb`, `isOkLch`: `typeof null === 'object'`). `tryParseObjectTo*` still throw on non-objects by design.
+- ~~`flow/throttle` and `trackers/IntervalTracker.mark` treated time 0 as "never used".~~ **Fixed**
+  (`undefined` sentinel; `IntervalTracker.lastMark` is now `number | undefined`).
+  ~~`RateTracker.perSecond` NaN/Infinity with no elapsed time~~ **Fixed** (returns 0, also `perMinute`).
+  ~~`flow/SyncWait.forSignal` leaked its timer~~ **Fixed** (cleared in `finally`); also fixed: after a
+  timeout the rejected promise was kept, so the next `forSignal` threw immediately.
+- **Intent questions, resolved with the maintainer**:
+  - `iterables/slice` sync `end` was inclusive, contradicting its docs and the async version.
+    **Fixed**: `end` is exclusive everywhere (matches `Array.prototype.slice`).
+  - `flow/timeout.start()` with no argument reusing the original delay is **documented behaviour**
+    ("reset to `interval`"): not a bug, no change.
+  - `Chains.Links.debounce` was really a throttle. **Fixed**: added `Links.throttle` (and
+    `.throttle()` on lazy chains) with the old behaviour; `debounce` is now a real trailing
+    debounce (latest value after a quiet period, pending value flushed when input ends).
+  - `rx` `prepare()` (unfinished stub) is **no longer exported** from the package.
+  - `Arc.bbox` only boxed start/middle/end. **Fixed**: exact box (includes circle extremes within
+    the sweep). Investigating it exposed two more bugs, also **fixed**: `Arc.interpolate` swept the
+    wrong way for counter-clockwise arcs (it ended at `-endRadian`-ish, and ccw/cw gave the same
+    half circle for 0→π), and `Arc.length` was `r * (start - end)` (negative, direction-blind).
 
 ### Phase 3 — Keep it meaningful (ongoing)
 

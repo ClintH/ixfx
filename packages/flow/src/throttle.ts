@@ -31,10 +31,13 @@ export const throttle = (
   ) => void | Promise<unknown>,
   intervalMinMs: number
 ): (...args: unknown[]) => Promise<void> => {
-  let trigger = 0;
+  // Undefined until the first invocation, so that the first call always
+  // runs - even if performance.now() is still smaller than the interval.
+  let trigger: number | undefined;
   return async (...args: unknown[]) => {
-    const elapsed = performance.now() - trigger;
-    if (elapsed >= intervalMinMs) {
+    const now = performance.now();
+    const elapsed = trigger === undefined ? now : now - trigger;
+    if (trigger === undefined || elapsed >= intervalMinMs) {
       const r = callback(elapsed, ...args);
       if (typeof r === `object`) await r;
       trigger = performance.now();

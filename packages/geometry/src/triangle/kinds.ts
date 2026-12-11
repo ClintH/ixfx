@@ -27,13 +27,16 @@ export const isIsosceles = (t: Triangle): boolean => {
   return false;
 };
 
+// Allows for floating-point error, eg. in rotated right-angle triangles
+const rightAngleTolerance = 1e-9;
+
 /**
  * Returns true if at least one interior angle is 90 degrees
  * @param t
  * @returns
  */
 export const isRightAngle = (t: Triangle): boolean =>
-  angles(t).includes(Math.PI / 2);
+  angles(t).some((v) => Math.abs(v - Math.PI / 2) < rightAngleTolerance);
 
 /**
  * Returns true if triangle is oblique: No interior angle is 90 degrees
@@ -48,7 +51,7 @@ export const isOblique = (t: Triangle): boolean => !isRightAngle(t);
  * @returns
  */
 export const isAcute = (t: Triangle): boolean =>
-  !angles(t).some((v) => v >= Math.PI / 2);
+  angles(t).every((v) => v < Math.PI / 2 - rightAngleTolerance);
 
 /**
  * Returns true if triangle is obtuse: at least one interior angle is greater than 90 degrees
@@ -56,4 +59,4 @@ export const isAcute = (t: Triangle): boolean =>
  * @returns
  */
 export const isObtuse = (t: Triangle): boolean =>
-  angles(t).some((v) => v > Math.PI / 2);
+  angles(t).some((v) => v > Math.PI / 2 + rightAngleTolerance);

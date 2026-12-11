@@ -228,11 +228,17 @@ export type LazyChain<In, Out> = {
   rank: (r: RankFunction<In>, options: Partial<RankOptions>) => LazyChain<In, Out>
   rankArray: (r: RankFunction<In>, options: Partial<RankArrayOptions>) => LazyChain<In, Out>
   /**
-   * Debounce values
+   * Debounce values: only emit once input has been quiet for `duration`
    * @param duration 
    * @returns 
    */
   debounce: (duration: Interval) => LazyChain<In, Out>
+  /**
+   * Throttle values: drop values arriving within `duration` of the last one emitted
+   * @param duration 
+   * @returns 
+   */
+  throttle: (duration: Interval) => LazyChain<In, Out>
   /**
    * Delay emitting values
    * @param options 
