@@ -1,5 +1,6 @@
 import type { Point } from '../src/point/point-type.js';
 import { expect, it, vi } from 'vitest';
+import { mulberrySource } from '@ixfx/random';
 import { GridSelection } from '../src/grid/cursor.js';
 import { rows } from '../src/grid/enumerators/rows.js';
 import { toArray2d } from '../src/grid/to-array.js';
@@ -11,7 +12,7 @@ it(`poissonDisk: points respect minimum distance and bounds`, () => {
   // Small area: the neighbour search is O(grid), so keep the grid tiny
   const rect = { x: 0, y: 0, width: 30, height: 30 };
   const radius = 8;
-  const points = poissonDisk(rect, { radius, limit: 20 });
+  const points = poissonDisk(rect, { radius, randomSource: mulberrySource(42) });
 
   expect(points.length).toBeGreaterThan(1);
   for (const p of points) {
@@ -23,6 +24,92 @@ it(`poissonDisk: points respect minimum distance and bounds`, () => {
   }
 
   // All pairs at least `radius` apart (with a small epsilon for float wobble)
+  for (let i = 0; i < points.length; i++) {
+    for (let j = i + 1; j < points.length; j++) {
+      const dx = points[i].x - points[j].x;
+      const dy = points[i].y - points[j].y;
+      expect(Math.hypot(dx, dy)).toBeGreaterThanOrEqual(radius - 0.001);
+    }
+  }
+});
+
+it(`poissonDisk: seeded random source produces reproducible results`, () => {
+  const rect = { x: 0, y: 0, width: 50, height: 50 };
+  const opts = { radius: 5 };
+
+  const a = poissonDisk(rect, { ...opts, randomSource: mulberrySource(123) });
+  const b = poissonDisk(rect, { ...opts, randomSource: mulberrySource(123) });
+  const c = poissonDisk(rect, { ...opts, randomSource: mulberrySource(456) });
+
+  // Same seed → same points
+  expect(a).toEqual(b);
+  // Different seed → different points
+  expect(a).not.toEqual(c);
+});
+
+it(`poissonDisk: variable radius function is respected`, () => {
+  const rect = { x: 0, y: 0, width: 40, height: 40 };
+  // Radius grows with x: tight packing on the left, sparse on the right
+  const radiusFn = (p: Point) => 2 + (p.x / rect.width) * 6;
+
+  const points = poissonDisk(rect, {
+    radius: radiusFn,
+    randomSource: mulberrySource(42),
+  });
+
+  expect(points.length).toBeGreaterThan(1);
+
+  // Every pair must satisfy distance >= max(radius(a), radius(b))
+  for (let i = 0; i < points.length; i++) {
+    for (let j = i + 1; j < points.length; j++) {
+      const a = points[i];
+      const b = points[j];
+      const minDist = Math.max(radiusFn(a), radiusFn(b));
+      const dist = Math.hypot(a.x - b.x, a.y - b.y);
+      expect(dist).toBeGreaterThanOrEqual(minDist - 0.001);
+    }
+  }
+
+  // Points on the left (small radius) should be denser than on the right.
+  // Compare average nearest-neighbour distance in left vs right halves.
+  const left = points.filter(p => p.x < rect.width / 2);
+  const right = points.filter(p => p.x >= rect.width / 2);
+  expect(left.length).toBeGreaterThan(0);
+  expect(right.length).toBeGreaterThan(0);
+
+  const avgNearest = (pts: Point[]) => {
+    let total = 0;
+    for (let i = 0; i < pts.length; i++) {
+      let nearest = Number.POSITIVE_INFINITY;
+      for (let j = 0; j < pts.length; j++) {
+        if (i === j) continue;
+        const d = Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y);
+        if (d < nearest) nearest = d;
+      }
+      total += nearest;
+    }
+    return total / pts.length;
+  };
+
+  expect(avgNearest(left)).toBeLessThan(avgNearest(right));
+});
+
+it(`poissonDisk: fills area until nothing more fits (no point limit)`, () => {
+  const rect = { x: 0, y: 0, width: 20, height: 20 };
+  const radius = 4;
+
+  const points = poissonDisk(rect, {
+    radius,
+    randomSource: mulberrySource(42),
+  });
+
+  // With radius 4 in a 20x20 rect, we should get a reasonable number of points.
+  // The theoretical max is roughly (20/4)^2 = 25, but poisson disk typically
+  // achieves ~60-70% of that. We should get well more than the old default
+  // limit of 10 would allow for a single growth point.
+  expect(points.length).toBeGreaterThan(5);
+
+  // Verify all points still respect the radius constraint
   for (let i = 0; i < points.length; i++) {
     for (let j = i + 1; j < points.length; j++) {
       const dx = points[i].x - points[j].x;

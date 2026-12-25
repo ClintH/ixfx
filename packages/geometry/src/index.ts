@@ -31,6 +31,7 @@ export * as Paths from './path/index.js';
 export type * from './path/path-type.js';
 
 export * as Points from './point/index.js';
+export * from './poisson-disk.js';
 export type * from './point/point-relation-types.js';
 
 export * from './point/point-tracker.js';
