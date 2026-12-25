@@ -1,5 +1,12 @@
 A rough changelog between NPM releases
 
+# Unreleased
+
+@ixfx/random
+* noise2d: Now synchronous, returning the noise function directly rather than a Promise. Existing code using `await` still works, but `.then()` needs to be removed.
++ noise2d: Fractal noise via `octaves`, `gain` and `lacunarity` options
++ noise3d: Sample noise in three dimensions
+
 # 2026.08.23
 
 @ixfx/Random
