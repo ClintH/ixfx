@@ -119,6 +119,110 @@ it(`poissonDisk: fills area until nothing more fits (no point limit)`, () => {
   }
 });
 
+// Smallest distance between two points, relative to what their radii allow.
+// Below 1 means a pair is too close.
+const tightestPair = (points: Point[], radius: (p: Point) => number) => {
+  let tightest = Number.POSITIVE_INFINITY;
+  for (let i = 0; i < points.length; i++) {
+    for (let j = i + 1; j < points.length; j++) {
+      const a = points[i];
+      const b = points[j];
+      const allowed = Math.max(radius(a), radius(b));
+      tightest = Math.min(tightest, Math.hypot(a.x - b.x, a.y - b.y) / allowed);
+    }
+  }
+  return tightest;
+};
+
+it(`poissonDisk: small radius`, () => {
+  const rect = { x: 5, y: -5, width: 10, height: 8 };
+  const points = poissonDisk(rect, { radius: 0.3, randomSource: mulberrySource(42) });
+  expect(points.length).toBeGreaterThan(400);
+  expect(tightestPair(points, () => 0.3)).toBeGreaterThanOrEqual(1 - 1e-9);
+});
+
+it(`poissonDisk: small dense area`, () => {
+  // Used to fall between the places where radius was sampled
+  const rect = { x: 15, y: 15, width: 180, height: 267 };
+  const spot = { x: 117, y: 163 };
+  const radius = (p: Point) => 2 + 10 * Math.min(1, Math.hypot(p.x - spot.x, p.y - spot.y) / 20);
+  for (let seed = 1; seed <= 10; seed++) {
+    const points = poissonDisk(rect, { radius, minRadius: 2, randomSource: mulberrySource(seed) });
+    expect(tightestPair(points, radius)).toBeGreaterThanOrEqual(1 - 1e-9);
+  }
+});
+
+it(`poissonDisk: fills areas beyond an abrupt change of radius`, () => {
+  const rect = { x: 0, y: 0, width: 90, height: 90 };
+  const cases: ((p: Point) => number)[] = [
+    // Two halves
+    p => p.x < 45 ? 2 : 10,
+    // Band down the middle
+    p => p.x > 35 && p.x < 55 ? 20 : 2,
+    // Checkerboard
+    p => (Math.floor(p.x / 30) + Math.floor(p.y / 30)) % 2 === 0 ? 2 : 10,
+  ];
+  for (const radius of cases) {
+    for (let seed = 1; seed <= 5; seed++) {
+      const points = poissonDisk(rect, { radius, randomSource: mulberrySource(seed) });
+      expect(tightestPair(points, radius)).toBeGreaterThanOrEqual(1 - 1e-9);
+
+      // Count places with room for another point
+      let room = 0;
+      let total = 0;
+      for (let x = 0.5; x < rect.width; x += 1.5) {
+        for (let y = 0.5; y < rect.height; y += 1.5) {
+          total++;
+          const r = radius({ x, y });
+          if (points.every(p => Math.hypot(p.x - x, p.y - y) >= Math.max(r, radius(p)))) room++;
+        }
+      }
+      expect(room / total).toBeLessThan(0.02);
+    }
+  }
+});
+
+it(`poissonDisk: minRadius`, () => {
+  const rect = { x: 0, y: 0, width: 40, height: 40 };
+  // Raises smaller radii, whether varying or fixed. Allows a function to return zero.
+  for (const radius of [ (p: Point) => p.x / 10, 0.5 ]) {
+    const points = poissonDisk(rect, { radius, minRadius: 2, randomSource: mulberrySource(42) });
+    expect(points.length).toBeGreaterThan(50);
+    expect(tightestPair(points, () => 2)).toBeGreaterThanOrEqual(1 - 1e-9);
+  }
+});
+
+it(`poissonDisk: limit`, () => {
+  const rect = { x: 0, y: 0, width: 100, height: 100 };
+  const run = (limit?: number) => poissonDisk(rect, { radius: 5, limit, randomSource: mulberrySource(42) });
+  const all = run();
+  expect(run(0)).toEqual([]);
+  expect(run(1)).toEqual(all.slice(0, 1));
+  expect(run(20)).toEqual(all.slice(0, 20));
+  expect(run(100_000)).toEqual(all);
+});
+
+it(`poissonDisk: invalid options throw`, () => {
+  const rect = { x: 0, y: 0, width: 10, height: 10 };
+  for (const value of [ 0, -1, Number.NaN, Number.POSITIVE_INFINITY ]) {
+    expect(() => poissonDisk(rect, { radius: value })).toThrow(/radius/);
+    expect(() => poissonDisk(rect, { radius: () => value })).toThrow(/radius/);
+    expect(() => poissonDisk(rect, { minRadius: value })).toThrow(/minRadius/);
+  }
+  // Bad values only found while adding points
+  expect(() => poissonDisk(rect, { radius: () => Number.NaN, minRadius: 1 })).toThrow(/radius/);
+  expect(() => poissonDisk(rect, { limit: -1 })).toThrow(/limit/);
+  expect(() => poissonDisk(rect, { limit: 1.5 })).toThrow(/limit/);
+  expect(() => poissonDisk(rect, { limit: Number.NaN })).toThrow(/limit/);
+});
+
+it(`poissonDisk: ends with a constant random source`, () => {
+  const rect = { x: 0, y: 0, width: 10, height: 10 };
+  for (const value of [ 0, 0.5, 1 ]) {
+    expect(poissonDisk(rect, { randomSource: () => value }).length).toBeGreaterThan(0);
+  }
+});
+
 it(`convexHull`, () => {
   // Square: hull is the four corners
   const square: Point[] = [

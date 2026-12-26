@@ -1,6 +1,13 @@
 A rough changelog between NPM releases
 
-# Unreleased
+# 2026.12.26
+
+@ixfx/geometry
+* poissonDisk: Faster, most of all with a widely varying radius. Gives different points to 0.57.0 for the same random seed.
+* poissonDisk: Fix for points sometimes being too close together with a varying radius
+* poissonDisk: Radius can now be any size above zero, previously at least 1.41
++ poissonDisk: `minRadius` option, for when the smallest value of a varying radius is known
++ poissonDisk: `limit` option, to stop after a number of points
 
 @ixfx/random
 * noise2d: Now synchronous, returning the noise function directly rather than a Promise. Existing code using `await` still works, but `.then()` needs to be removed.
